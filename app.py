@@ -1,8 +1,10 @@
 from urllib.parse import urlsplit
-from flask import Response
 import os
-from pathlib import Path
-from flask import Flask, render_template, request
+import re
+from threading import Lock, Timer
+
+from discovery import GB, LABELS, Listing, best_matches
+from flask import Flask, Response, render_template, request
 
 app = Flask(__name__)
 
@@ -12,7 +14,7 @@ import json
 import secrets
 import time
 from urllib.parse import urlencode, quote
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 from flask import abort, redirect, session, url_for
 
@@ -32,6 +34,11 @@ if HOSTED:
 app.secret_key = secrets.token_bytes(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 TOKENS = {}
+# One active search for the single owner. Never put provider cursors in cookies.
+scan_lock = Lock()
+active_scan = None
+scan_timer = None
+SCAN_IDLE_SECONDS = 900
 CLIENTS = {"dropbox": os.getenv("DROPBOX_CLIENT_ID", ""), "onedrive": os.getenv("ONEDRIVE_CLIENT_ID", "")}
 REDIRECTS = {p: f"{BASE_URL}/callback/{p}" for p in CLIENTS}
 AUTH_URLS = {"dropbox": "https://www.dropbox.com/oauth2/authorize", "onedrive": "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"}
@@ -58,13 +65,19 @@ def security_headers(response):
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
-def api_json(url, token, payload=None):
+class NoRedirects(HTTPRedirectHandler):
+    """Listing and search endpoints must never forward a bearer token."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def api_json(url, token, payload=None, *, timeout=20):
     headers = {"Authorization": "Bearer " + token}
     data = None
     if payload is not None:
         headers["Content-Type"] = "application/json"
         data = json.dumps(payload).encode()
-    with urlopen(Request(url, data=data, headers=headers), timeout=20) as response:
+    with build_opener(NoRedirects).open(Request(url, data=data, headers=headers), timeout=timeout) as response:
         return json.load(response)
 
 def connected(provider):
@@ -101,6 +114,7 @@ def callback(provider):
         req = Request(TOKEN_URLS[provider], data=urlencode(data).encode(), headers={"Content-Type": "application/x-www-form-urlencoded"})
         with urlopen(req, timeout=20) as response:
             token = json.load(response)
+        clear_scan()
         TOKENS[provider] = {"value": token["access_token"], "expires": time.time() + max(0, int(token.get("expires_in", 3600)) - 30)}
         session["notice"] = provider.title() + " connected for this session."
     except (HTTPError, URLError, ValueError, KeyError, OSError):
@@ -111,6 +125,7 @@ def callback(provider):
 def disconnect(provider):
     if provider not in CLIENTS:
         abort(404)
+    clear_scan()
     TOKENS.pop(provider, None)
     return redirect(url_for("index"))
 
@@ -147,8 +162,6 @@ def search_onedrive(query):
             raise ValueError("Unexpected pagination URL")
     return rows, True
 
-from urllib.parse import urlsplit
-
 @app.after_request
 def secure_headers(response):
     response.headers["Cache-Control"] = "no-store"
@@ -183,14 +196,108 @@ def index():
                 errors.append(provider.title() + " search failed. Check the connection and permissions, then reconnect.")
     if extension:
         rows = [r for r in rows if r["name"].casefold().endswith("." + extension)]
-    for row in rows:
-        link = urlsplit(row["url"])
-        host = (link.hostname or "").lower()
-        if link.scheme != "https" or not (host == "onedrive.live.com" or host.endswith(".sharepoint.com") or host == "sharepoint.com"):
-            row["url"] = ""
+    sanitize_links(rows)
     rows.sort(key=lambda r: (r["name"].casefold(), r["source"], r["path"]))
     return render_template("index.html", query=query, extension=extension, source=source, rows=rows, errors=errors, truncated=truncated, clients=CLIENTS, connected={p: connected(p) for p in CLIENTS}, notice=session.pop("notice", ""))
 
+
+def sanitize_links(rows):
+    for row in rows:
+        try:
+            link = urlsplit(row["url"])
+        except ValueError:
+            row["url"] = ""
+            continue
+        host = (link.hostname or "").lower()
+        if link.scheme != "https" or not (host == "onedrive.live.com" or host.endswith(".sharepoint.com") or host == "sharepoint.com"):
+            row["url"] = ""
+
+
+def clear_scan():
+    global active_scan, scan_timer
+    active_scan = None
+    if scan_timer:
+        scan_timer.cancel()
+        scan_timer = None
+
+
+def expire_scan(scan_id, deadline):
+    with scan_lock:
+        if active_scan and active_scan["id"] == scan_id and active_scan["deadline"] == deadline:
+            clear_scan()
+
+
+def scan_page(url, token, payload=None):
+    return api_json(url, token, payload, timeout=8)
+
+
+@app.post("/videos")
+def videos():
+    if not scan_lock.acquire(blocking=False):
+        return "A search is in progress. Try again.", 409
+    try:
+        return video_results()
+    finally:
+        scan_lock.release()
+
+
+def video_results():
+    global active_scan, scan_timer
+    continuation = request.form.get("scan")
+    if continuation is None:
+        size = request.form.get("gb", "").strip()
+        preferred = request.form.get("format", "").strip().lstrip(".").casefold()
+        source = request.form.get("source", "all")
+        if (not re.fullmatch(r"[0-9]{1,6}(?:[.][0-9]{1,3})?", size)
+                or not 0 < float(size) <= 100000
+                or (preferred and not re.fullmatch(r"[a-z0-9]{1,12}", preferred))
+                or source not in ("all", *LABELS)):
+            return "Enter a positive size up to 100000 GB and a valid format and source.", 400
+        providers = [p for p in LABELS if source in ("all", p)]
+        clear_scan()
+        active_scan = {"id": secrets.token_urlsafe(24), "owner": session["csrf"],
+                       "gb": size, "target": round(float(size) * GB), "preferred": preferred,
+                       "source": source, "listings": [Listing(p) for p in providers]}
+    scan = active_scan
+    if scan and continuation is not None and time.monotonic() >= scan.get("deadline", 0):
+        clear_scan()
+        scan = None
+    if (not scan or scan["owner"] != session["csrf"]
+            or (continuation is not None and continuation != scan["id"])):
+        return "Search expired. Start another search.", 409
+
+    for listing in scan["listings"]:
+        provider = listing.provider
+        if not connected(provider):
+            listing.status = "Not connected or expired"
+            listing.matches.clear()
+            listing.folders.clear()
+            listing.cursor = ""
+        elif listing.status == "Searching":
+            try:
+                listing.advance(scan_page, TOKENS[provider]["value"], scan["target"], scan["preferred"])
+            except (URLError, ValueError, KeyError, OSError, TypeError, AttributeError):
+                listing.status = "Incomplete: check permissions and reconnect"
+
+    if active_scan is not scan:
+        return "Connections changed. Start another search.", 409
+    rows, count = best_matches(scan["listings"])
+    sanitize_links(rows)
+    more = any(item.status == "Searching" for item in scan["listings"])
+    if not more:
+        clear_scan()
+    else:
+        if scan_timer:
+            scan_timer.cancel()
+        scan["deadline"] = time.monotonic() + SCAN_IDLE_SECONDS
+        scan_timer = Timer(SCAN_IDLE_SECONDS, expire_scan, args=(scan["id"], scan["deadline"]))
+        scan_timer.daemon = True
+        scan_timer.start()
+    template = "videos.html" if request.headers.get("X-Scan") == "page" else "index.html"
+    return render_template(template, scan=scan, labels=LABELS, more=more, rows=rows, count=count,
+                           query="", extension="", source=scan["source"], clients=CLIENTS,
+                           connected={p: connected(p) for p in CLIENTS})
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)
-

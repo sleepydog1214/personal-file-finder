@@ -1,0 +1,65 @@
+# Test list and acceptance evidence
+
+From repository root after README setup:
+
+```sh
+.venv/bin/python -m unittest -v
+node --check static/videos.js
+node test_videos.js
+git check-ignore -v scratch/example.tmp
+git diff --check
+```
+
+## Automated (synthetic; no provider login)
+
+| Suite | What it protects |
+| --- | --- |
+| test_app.py | Local guards, OAuth state/exchange, provider pagination, strict extension filtering, escaping, failures. |
+| test_hosted.py | Hosted credential and host checks, configuration fails closed, CSRF and response controls. |
+| test_discovery.py | Approximate video ranking; provider selection and pagination; ID/path updates and deletion; partial errors; expired tokens, idle state and cross-browser continuation; entry and display caps; cursor validation, redirect policy and escaping. |
+
+**Regression case:** search for a 5 GB video with a suggested MP4 extension,
+no title and an unreliable count. Two mock drives return three differently
+cased AVI names (4.85, 5.10, 5.40 GB), a much smaller MP4 and a similarly
+sized archive. Expect all three AVIs above the MP4, no archive and usable paths.
+Do not add a result limit based on a remembered number of files. Do not use
+real filenames, logins or file data in tests.
+
+## Candidate evidence · 2026-12-26
+
+20 Python tests passed (8 inherited, 12 new). JavaScript syntax and the
+test_videos.js simulated DOM checks for automatic continuation, pause/resume
+and interruption passed. This is not a real browser check: the local listener
+was unavailable in the restricted workspace. Documentation links resolved,
+the ignore probe matched and the tracked diff passed whitespace checks.
+
+Synthetic Dropbox pages of 1,000 entries, 10% video, reranking after each
+page: 10,000 and 100,000 entries both completed, returning 100 of 1,000 and
+100 of 10,000 candidates respectively. No network, template rendering, OAuth
+or real drive latency in this measurement. Not a hosted performance claim.
+
+## Access recheck · 2026-12-26
+
+Verified the connected login against the repository owner and the live Render
+branch and SHA against GitHub. This was a read-only configuration check, not
+a deployment or a cloud drive test. All 20 Python tests, JavaScript syntax,
+synthetic paging controls and tracked diff checks passed again. No runtime
+behavior changed. GitHub now includes this repository in the selected
+installation. Branch creation succeeded against the verified hosted base.
+No deployment, cloud drive listing or live OAuth exchange was performed.
+
+## Manual or integration gates — not implied by unit tests
+
+- [ ] With synthetic pages in a browser, follow automatic progress, pause and
+  resume. Disable JavaScript and advance manually. Check mobile width and keyboard.
+- [ ] With owner consent, connect Dropbox and OneDrive Personal separately, then
+  both. Use already-known test files and compare the shown paths and sizes in
+  each provider. A 5 GB file upload is not necessary.
+- [ ] Check cancellation, expiry during a page, disconnect/reconnect, account
+  changes, empty results, nested folders, repeated IDs, throttles and outages.
+  Verify incomplete scans never imply a file does not exist.
+- [ ] Check authentication without credentials, no-store, redirects, cache and
+  access logs for sensitive metadata. Inspect only synthetic data. Check memory
+  and time at 10k, 100k and above the configured per-provider cap.
+- [ ] On the approved release, verify both search modes, disconnect and rollback.
+  Record only environment, commit, outcome and aggregate measurements.

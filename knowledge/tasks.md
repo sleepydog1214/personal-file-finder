@@ -1,0 +1,50 @@
+# Task list
+
+Lead owns execution, test evidence, PRs and rollback. Keep this list small.
+Check off only verified work and move shipped changes into the release ledger.
+
+## Handoff
+
+The alpha review branch is `alpha-video-discovery`. GitHub repository access
+has been verified. Render tracks `render-hosting`, not the default branch.
+The original local checkout has uncommitted edits on the deployment branch and
+lags GitHub by the OneDrive endpoint fix. Never push it directly or discard
+unrelated edits. Continue in a clean checkout of the alpha branch, rechecking
+the remote tip and Render before release. Do not merge until the gates pass.
+
+## Alpha · now
+
+- [x] A01 Establish the hosted baseline, ignored scratch area, agent instructions and handoff.
+- [x] A02 Keep strict search and add approximate video size ranking across both providers.
+- [x] A03 Cover a wrong format and count, pagination, partial coverage and expiry offline.
+- [ ] A04 **Next:** run the browser checklist with synthetic multipage responses.
+  Confirm pauses, stale tabs, paths arriving late and partial errors on narrow screens.
+- [ ] A05 Test the release candidate with the owner's existing grants on a private
+  environment. Verify real provider payloads and consent, especially OneDrive
+  Personal, Graph path reconstruction, and Dropbox list permissions. Record only
+  pass/fail, timings and aggregate counts.
+- [ ] A06 Handle throttling with bounded backoff, provider-specific retry and cancel.
+  Test slow requests and disconnect during paging. Benchmark the 100k boundary.
+- [ ] A07 Automate offline tests on PRs, audit access logging and pin reviewed
+  dependency versions. Smoke test the exact candidate and record rollback evidence.
+
+## Beta · after A04–A07
+
+- [ ] B01 Generalize video ranking to photos, documents and archives. Add date,
+  folder and duration hints, explain matches and group possible multipart sets
+  without hiding singletons. Show additional pages beyond the first 100 hits.
+- [ ] B02 Use measured latency and memory to decide whether to index. If approved,
+  implement incremental sync and deletion first, then resilience and recovery.
+- [ ] B03 Validate keyboard and phone use, owner isolation, provider outages,
+  accessible locations and the relevance corpus in the plan.
+
+## Production
+
+- [ ] P01 Close all beta gates; test rollback, alerting without private paths,
+  reconnect and cold starts. Obtain production approval and tag the verified SHA.
+- [ ] P02 Maintain release notes, dependencies, provider compatibility and the
+  regression corpus. No automatic expansion to multiple owners or write access.
+
+Ask the owner only for required account consent, irreversible changes, spending,
+new access or retention, and first production promotion. Routine branches and
+test improvements do not require owner decisions.

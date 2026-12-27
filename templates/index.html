@@ -34,6 +34,10 @@
   <h1>Personal File Finder</h1>
   <p class="muted">Search Dropbox and OneDrive from one place. Files are not moved or modified.</p>
   {% if notice %}<p class="message" role="status">{{ notice }}</p>{% endif %}
+  {% if scan %}
+    {% include "videos.html" %}
+    {% if more %}<script src="{{ url_for('static', filename='videos.js') }}" defer></script>{% endif %}
+  {% else %}
   <section class="card" aria-labelledby="connections"><h2 id="connections">Connections</h2>
     <div class="connections">
       {% for p, label in [('dropbox', 'Dropbox'), ('onedrive', 'OneDrive')] %}
@@ -53,6 +57,20 @@
       {% endfor %}
     </div>
     <p class="muted">Connections are read-only and expire; tokens stay in memory until the app stops. Provider consent is required.</p>
+  </section>
+  <section class="card" aria-labelledby="videos-heading">
+    <h2 id="videos-heading">Find a video by size</h2>
+    <p class="muted">No filename needed. A format guess helps rank results but won’t hide other video formats.</p>
+    <form class="search" method="post" action="{{ url_for('videos') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="small"><label for="gb">Approximate size per file (GB)</label><input type="number" id="gb" name="gb" min="0.001" step="0.001" max="100000" value="5" required></div>
+      <div class="small"><label for="format">Likely format (optional)</label><input id="format" name="format" placeholder="e.g. MP4" maxlength="13" pattern="[.]?[A-Za-z0-9]{1,12}"></div>
+      <div class="small"><label for="video-source">Search in</label><select id="video-source" name="source">
+        <option value="all">Both</option><option value="dropbox">Dropbox</option><option value="onedrive">OneDrive</option>
+      </select></div>
+      <button>Find videos</button>
+    </form>
+    <p class="muted">Checks metadata across the selected drives. Shows up to 100 results. No videos are downloaded. Large drives can take several minutes.</p>
   </section>
   <section class="card" aria-labelledby="search-heading"><h2 id="search-heading">Find a file</h2>
     <form class="search" method="get" action="/">
@@ -80,5 +98,5 @@
     </table></div>{% else %}<p class="muted">No matching files returned. Check connections or try a broader search.</p>{% endif %}
   </section>
   {% endif %}
+  {% endif %}
 </main></body></html>
-

@@ -2,3 +2,11 @@
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+
+# Local agent work, never project data
+/scratch/
+/instance/

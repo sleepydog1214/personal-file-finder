@@ -1,0 +1,55 @@
+# Architecture and decisions
+
+## Boundaries
+
+Single owner, one Flask process and one Gunicorn worker. Jinja renders HTML.
+Local requests require loopback; hosted requests require the configured HTTPS
+host and owner authentication. POSTs require CSRF. OAuth uses state and PKCE;
+provider tokens live in the process, never in HTML. The session cookie is signed,
+not encrypted. Any browser authenticated as the owner can use the connected drives.
+This is **not** a multi-user system. Restarting loses sessions, tokens and scans.
+
+## Two different searches
+
+* GET / in app.py: the existing keyword search delegates to the provider indexes,
+  then applies a strict extension filter. At most five pages per provider.
+* POST /videos: a size estimate and optional format hint start a new metadata
+  scan. No filename, expected number of parts, file bytes, AI service or new
+  OAuth scopes required. The next request supplies an opaque random scan ID;
+  the server checks the browser session, CSRF and expiry. One active job, one
+  page per selected, connected provider per request. No background cloud reads.
+  static/videos.js follows the next form or pauses after the current request;
+  the same form works without JavaScript. Back to search does not revoke access.
+* discovery.py: Dropbox recursively lists the root with list_folder and continues
+  with an opaque cursor. OneDrive Personal uses Microsoft Graph root delta,
+  follows Graph next links and requires a final delta link. Folder IDs resolve
+  paths even if parent folders arrive later. An ellipsis denotes an unresolved
+  path. Only the signed-in drive and accessible Dropbox namespace are covered.
+  No assumptions about every shared folder, vault or organization.
+* Size is an integer number of bytes. Score = absolute difference from target
+  minus 5% of target for a matching format. Lower wins. Ties use distance,
+  name and provider. Recognize common video extensions and Graph video MIME
+  types; skip unknown sizes. Expose location, source, size difference and
+  modification date. Return up to 100 candidates. Show progress, failures
+  and the 100,000-entry safety cap separately for each selected provider.
+
+## Data lifecycle and storage decision
+
+Use live reads for now. Most entries can be discarded immediately. Video matches,
+OneDrive folder references and continuation state remain in RAM while paging.
+Completion, replacement, successful reconnect, disconnect, 15 minutes of idle
+time or process exit clear the scan. Browser results already rendered may
+remain visible. No database, saved queries, refresh tokens or media copies.
+Repeat searches start over; benchmark before accepting database cost and
+longer retention of personal paths. See the [beta design](implementation-plan.md).
+
+Treat listings as untrusted. Escape text, restrict external links and pagination,
+reject API redirects, and never log raw provider errors. Keyword GET requests
+and OAuth callbacks may put sensitive data in upstream request logs. Audit
+logging before beta. Never turn on Flask debug mode on Render.
+
+## References for maintainers
+
+* [Dropbox folder enumeration](https://www.dropbox.com/developers/documentation/http/documentation#files-list_folder)
+* [OneDrive delta, ID tracking and pagination](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0)
+* [Drive item metadata](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0)
