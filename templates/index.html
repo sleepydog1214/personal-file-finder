@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal File Finder</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f6fa; color: #172334; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 1080px; margin: auto; padding: 36px 24px 64px; }
+    h1 { margin: 0; font-size: 2rem; letter-spacing: -.04em; }
+    h2 { font-size: 1.2rem; margin: 0 0 12px; }
+    p { margin: 8px 0 16px; }
+    .muted { color: #56687c; }
+    .card { background: white; border: 1px solid #dce4ed; border-radius: 14px; padding: 22px; margin: 20px 0; box-shadow: 0 3px 12px #1723340a; }
+    .connections, .search { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+    .provider { flex: 1 1 240px; border: 1px solid #dce4ed; border-radius: 10px; padding: 14px; }
+    .provider p { margin: 4px 0 12px; }
+    label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 5px; }
+    input, select, button { font: inherit; border-radius: 7px; padding: 9px 11px; border: 1px solid #a8b8c9; }
+    input, select { width: 100%; background: white; }
+    .grow { flex: 2 1 270px; } .small { flex: 1 1 140px; }
+    button { background: #2359cc; color: white; border-color: #2359cc; cursor: pointer; font-weight: 600; }
+    button.secondary { background: white; color: #2359cc; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    a { color: #1755bc; } .message { padding: 10px 14px; background: #eef4ff; border-radius: 8px; }
+    .warning { background: #fff5df; } .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th, td { border-bottom: 1px solid #e4eaf1; padding: 12px 8px; vertical-align: top; }
+    th { color: #56687c; font-size: .85rem; } td.path { overflow-wrap: anywhere; color: #56687c; }
+  </style>
+</head>
+<body><main>
+  <h1>Personal File Finder</h1>
+  <p class="muted">Search Dropbox and OneDrive from one place. Files are not moved or modified.</p>
+  {% if notice %}<p class="message" role="status">{{ notice }}</p>{% endif %}
+  <section class="card" aria-labelledby="connections"><h2 id="connections">Connections</h2>
+    <div class="connections">
+      {% for p, label in [('dropbox', 'Dropbox'), ('onedrive', 'OneDrive')] %}
+      <div class="provider">
+        <strong>{{ label }}</strong>
+        {% if connected[p] %}
+          <p class="muted">Connected for this session</p>
+          <form method="post" action="{{ url_for('disconnect', provider=p) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="secondary">Disconnect</button></form>
+        {% elif clients[p] %}
+          <p class="muted">Not connected</p>
+          <form method="post" action="{{ url_for('connect', provider=p) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button>Connect {{ label }}</button></form>
+        {% else %}
+          <p class="muted">Client ID not configured. See README for setup.</p>
+          <button disabled>Connect {{ label }}</button>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted">Connections are read-only and expire; tokens stay in memory until the app stops. Provider consent is required.</p>
+  </section>
+  <section class="card" aria-labelledby="search-heading"><h2 id="search-heading">Find a file</h2>
+    <form class="search" method="get" action="/">
+      <div class="grow"><label for="q">Name or keyword</label><input id="q" name="q" value="{{ query }}" placeholder="e.g. vacation" maxlength="200" required></div>
+      <div class="small"><label for="ext">Extension (optional)</label><input id="ext" name="ext" value="{{ extension }}" placeholder="e.g. mp4" maxlength="20"></div>
+      <div class="small"><label for="source">Search in</label><select id="source" name="source">
+        <option value="all" {% if source == 'all' %}selected{% endif %}>Both</option>
+        <option value="dropbox" {% if source == 'dropbox' %}selected{% endif %}>Dropbox</option>
+        <option value="onedrive" {% if source == 'onedrive' %}selected{% endif %}>OneDrive</option>
+      </select></div>
+      <button>Search</button>
+    </form>
+    <p class="muted">Search uses each provider's search index. Dropbox matches filenames; OneDrive may also match indexed content.</p>
+  </section>
+  {% for error in errors %}<p class="message warning" role="alert">{{ error }}</p>{% endfor %}
+  {% if truncated %}<p class="message warning">Results from {{ truncated|join(', ') }} were limited to five pages. Narrow your search.</p>{% endif %}
+  {% if query %}
+  <section class="card" aria-labelledby="results"><h2 id="results">Results <span class="muted">({{ rows|length }})</span></h2>
+    {% if rows %}<div class="table-wrap"><table>
+      <thead><tr><th>File</th><th>Source</th><th>Location</th><th>Modified</th><th>Bytes</th></tr></thead>
+      <tbody>{% for row in rows %}<tr>
+        <td>{% if row.url %}<a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+        <td>{{ row.source }}</td><td class="path">{{ row.path }}</td><td>{{ row.modified }}</td><td>{{ row.size if row.size is not none else '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="muted">No matching files returned. Check connections or try a broader search.</p>{% endif %}
+  </section>
+  {% endif %}
+</main></body></html>
+
