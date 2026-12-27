@@ -5,7 +5,7 @@ Check off only verified work and move shipped changes into the release ledger.
 
 ## Handoff
 
-PR #2 was manually deployed to Render. Recheck both the branch and live SHA
+PR #3 was manually deployed to Render. Recheck both the branch and live SHA
 before the next release. Start from a clean copy of the remote
 tip, not the original dirty deployment checkout. Preserve unrelated local edits.
 
@@ -40,9 +40,11 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   implement incremental sync and deletion first, then resilience and recovery.
 - [ ] B03 Validate keyboard and phone use, owner isolation, provider outages,
   accessible locations and the relevance corpus in the plan.
-- [ ] B04 [Private catalog and AI search](ai-search.md): first build the
-  synthetic S0 relevance benchmark and restart tests. No live access, paid
-  services or private persistence. Reconcile with B02 before implementation.
+- [x] B04 [Private catalog and AI search](ai-search.md): S0 synthetic retrieval
+  comparison, restart/replay controls and local scale smoke. See [evidence](tests.md#s0-offline-search).
+- [ ] B05 S1, fixtures only: drive-specific opaque checkpoints, stable identities,
+  moves, tombstones and partial coverage. Test invalidation and purge before
+  any provider connection. B02 consent and cost gates still apply.
 
 ## Production
 

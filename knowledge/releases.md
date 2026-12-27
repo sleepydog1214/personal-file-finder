@@ -3,10 +3,15 @@
 | Version | Status | Evidence |
 | --- | --- | --- |
 | 0.1.0-alpha (baseline label, not a Git tag) | Live at takeover | Render reported the `02907a9` (personal OneDrive endpoint fix) live on render-hosting. Existing eight offline tests passed. Cloud login and file coverage not independently verified. |
-| 0.2.0-alpha | Live on Render (e682784) | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
-| 0.2.1-alpha | Candidate only, not deployed | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Verify provider behavior before release. |
+| 0.2.0-alpha | Previous Render build (e682784) | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
+| 0.2.1-alpha | Live at recheck (PR #3) | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Live provider verification pending. |
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
+
+**2026-12-27 (Central):** Render reported the manual deployment of PR #3
+as live. PR #4 merged into the hosted branch as documentation only.
+S0 is offline tooling, not a new web release. No deployment or configuration
+changes during S0. Check the live revision before future changes.
 
 **2026-12-26 (Central):** PR #2 merged to `render-hosting` at `e68278428f320731bf28bf37e9e8f8c2ba603696`.
 No automatic build was visible at the first check. With owner approval, a

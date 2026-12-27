@@ -256,7 +256,7 @@ No durable originals or full OCR dumps. Require separate approval for snippets.
 
 | Slice | Build and prove before advancing |
 | --- | --- |
-| S0 · offline, next | Create a synthetic corpus, duplicate/negative cases and expected IDs. Establish a lexical baseline and fake analyzer; run local Postgres migrations and compare hybrid results. No drive, hosted database or AI access required. |
+| S0 · offline | Create a synthetic corpus, duplicate/negative cases and expected IDs. Establish a lexical baseline and fake analyzer; run local Postgres migrations and compare hybrid results. No drive, hosted database or AI access required. |
 | S1 · metadata | Implement provider adapters, resumable inventory, coverage UI, search, download adapter and purge. Test first with fixtures. Before real data approve roots, retention, credentials and Render budget. Start with one small approved folder per drive. |
 | S2 · visual | Compare provider previews on a small approved sample. Review captions, cost, skipped formats and search quality. Pilot a single permitted folder, then expand only within policy. |
 | S3 · documents | Test selectable PDF, scanned form and office files. Prove tax year with local extraction on synthetic forms before allowing any real sensitive input. Add optional owner corrections. |
@@ -287,10 +287,17 @@ disable catalog routes and return to live search. Verify the actual Render
 commit and access boundaries. Rolling back code does not remove retained data,
 terminate paid resources or revoke grants: execute and verify those separately.
 
-### Planning handoff
+### Original planning handoff (PR #4)
 
 Docs only, based on the deployment branch independently of PR #3. No feature
 code or release. Baseline: 22 Python tests and the synthetic JavaScript paging
 suite passed on that base; documentation links were checked locally. No live
 provider, model, relevance, cost or scale tests ran. Next action: S0, not a
 hosted import. Keep the current alpha access limits until separately approved.
+
+### S0 handoff
+
+[Reproduction](../benchmarks/search/README.md) · [measured results](tests.md#s0-offline-search).
+This offline slice exercises a disposable SQL schema and mock ranking only.
+S1 starts with synthetic provider changes. It is not approval for hosted storage,
+content access, background tokens, external models, spending or a release.

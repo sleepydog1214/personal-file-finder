@@ -112,3 +112,52 @@ owner consent. An anonymous request alone does not verify search behavior.
   and time at 10k, 100k and above the configured per-provider cap.
 - [ ] On the approved release, verify both search modes, disconnect and rollback.
   Record only environment, commit, outcome and aggregate measurements.
+
+## S0 offline search
+
+[Reproduce](../benchmarks/search/README.md) from the repository root. Development
+tools only: 35 offline Python tests (including the movie control), 4 local
+database tests, preview/video JS syntax and synthetic DOM paging passed.
+A clean offline npm install from cache worked. Embedded WebAssembly Postgres
+with pgvector ran locally; the sandbox blocked native Postgres shared memory.
+No real drive, live AI, browser, native database, Render workload or deployment
+was used for these measurements.
+
+**Final run:** relevant results among five per query. Each evaluation column
+combines two additional phrasings; the three original anchor queries and six
+development phrasings are excluded from those 30 slots. Higher is better.
+
+| Retrieval mode | Still life | Outdoor flowers | Return and year | Evaluation total |
+| --- | ---: | ---: | ---: | ---: |
+| Name and modified year | 0/10 | 0/10 | 0/10 | 0/30 |
+| Full text, tags and document fields | 7/10 | 7/10 | 10/10 | 24/30 |
+| Same plus mock vectors and rank fusion | 9/10 | 8/10 | 10/10 | 27/30 |
+
+Hybrid anchors: 4/5, 4/5 and 5/5, first correct at rank 1, 2 and 1.
+The extra variants each reached at least 4/5. These scores measure retrieval
+with hand-authored evidence on intentionally misleading names, **not** how well
+a real model sees a scene or reads a form. Objects in the wrong relationship
+can still outrank true matches. Preserve these cases and use new examples
+before evaluating an actual analyzer. The separate metadata control recovered
+all ten synthetic movies ahead of 20 distracting videos; all three planted AVI
+segments came first despite the wrong format hint. Archives were excluded.
+
+**Reliability:** a second write failure rolled back both rows and progress.
+A committed close/reopen and duplicate replay required zero new analyses.
+Covered skipped pages, provider ID collisions, metadata-only rename, stale
+revisions, analysis refusal, clearing obsolete evidence, per-source cascade,
+empty searches and filename-only fallback. No power-loss, real OAuth revocation,
+multiworker races, production backup recovery or actual provider cursor tests.
+
+**Local scale smoke, one run:** in-memory engine startup 542 ms. All three
+anchors still had a relevant result in five at each size. First query after
+load and p95 of 30 subsequent hybrid queries, rounded milliseconds:
+
+| Rows | First / warm p95 | Bulk rows/s | Total bytes (index subset) | Peak process KiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 12 / 6 | 108,370 | 4,431,872 (1,966,080) | 1,416,624 |
+| 100,000 | 45 / 44 | 104,484 | 43,450,368 (18,644,992) | 1,477,136 |
+
+No paid calls. Eight mock dimensions, short repeated captions, SQL bulk load and
+one process. Do not extrapolate to Render, real vectors, OCR or drive ingestion.
+Next: S1 synthetic inventory changes. Keep the live-access and cost gates.

@@ -12,11 +12,12 @@ Read these in order before each task:
 4. [Tests](tests.md) — reproduction, coverage and live checks.
 5. [Releases](releases.md) — what is actually running and how to roll back.
 
-**Candidate:** image thumbnails and per-file downloads on a separate branch.
-See the permissions and private test checklist in tests.md. Not live.
+**Hosting:** PR #3 (previews and downloads) was live at the last Render
+check. PR #4 is a design only. Real provider behavior still needs owner consent.
 
-**Next:** finish the remaining synthetic browser checks in tasks.md. PR #2
-is live on Render. Verify real drives with owner consent before beta.
+**Search track:** [S0 results](tests.md#s0-offline-search) and
+[offline reproduction](../benchmarks/search/README.md). Next: S1 on synthetic
+change pages, not a hosted import. The alpha browser checks remain open.
 See the release ledger before any deployment.
 
 Use the repository as the source of truth. Check the working tree, GitHub base,

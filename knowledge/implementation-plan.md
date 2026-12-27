@@ -30,7 +30,10 @@ honest per-provider coverage. Verify both live providers before beta.
 **Proposed extension:** [Private file catalog and AI search](ai-search.md).
 This is a design, not a change to the alpha access policy. It recommends
 Postgres for persistent descriptions and resumable work, subject to the
-benchmarks and owner approvals below. Start with synthetic data only.
+benchmarks and owner approvals below. [S0](tests.md#s0-offline-search) tested ranking and restart on synthetic data
+only. PGlite is the throwaway SQL test host, not a Flask or production dependency.
+Next compare filtered retrieval and inventory on synthetic provider changes
+before deciding B02; the persistence gate remains closed.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold
