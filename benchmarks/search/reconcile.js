@@ -17,6 +17,7 @@ function dropbox(previous, events) {
       }
     }
   }
+  const explicit = new Set();
   for (const event of events) {
     const {path, id} = event;
     if (event.removed) {
@@ -28,11 +29,18 @@ function dropbox(previous, events) {
       const moved = paths.get(oldPath);
       if (moved.folder && event.folder) {
         if (path.startsWith(oldPath + '/')) throw Error('folder cycle');
-        // If the old location was already deleted, require explicit new
-        // paths for its children instead of resurrecting unseen descendants.
+        // Preserve descendants already delivered at the destination earlier in
+        // this batch before sweeping it; the folder move only re-parents
+        // children still under the old path.
+        const preserved = [...paths.values()].filter(row =>
+          row.path.startsWith(path + '/') && explicit.has(row.id));
         const children = [...paths.values()].filter(row => row.path.startsWith(oldPath + '/'));
         remove(oldPath);
         remove(path);
+        for (const child of preserved) {
+          paths.set(child.path, child);
+          ids.set(child.id, child.path);
+        }
         for (const child of children) {
           const target = path + child.path.slice(oldPath.length);
           paths.set(target, {...child, path: target});
@@ -46,6 +54,7 @@ function dropbox(previous, events) {
     if (occupant && (occupant.id !== id || !event.folder || !occupant.folder)) remove(path);
     paths.set(path, event);
     ids.set(id, path);
+    explicit.add(id);
   }
   return [...paths.values()];
 }
