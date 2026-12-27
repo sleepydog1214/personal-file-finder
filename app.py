@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+from flask import Response
 import os
 from pathlib import Path
 from flask import Flask, render_template, request
@@ -14,20 +16,47 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from flask import abort, redirect, session, url_for
 
+HOSTED = os.getenv("HOSTED_MODE") == "1"
+BASE_URL = os.getenv("HOSTED_BASE_URL", "").rstrip("/") if HOSTED else "http://127.0.0.1:5000"
+if HOSTED:
+    parts = urlsplit(BASE_URL)
+    if (parts.scheme != "https" or not parts.netloc or parts.username or parts.password
+            or parts.path or parts.query or parts.fragment):
+        raise RuntimeError("HOSTED_BASE_URL must be an HTTPS origin")
+    HOSTED_HOST = parts.netloc.lower()
+    HOSTED_PASSWORD = os.getenv("HOSTED_PASSWORD", "")
+    if len(HOSTED_PASSWORD) < 32 or not HOSTED_PASSWORD.isascii():
+        raise RuntimeError("HOSTED_PASSWORD must be a long random ASCII secret")
+    app.config.update(SESSION_COOKIE_SECURE=True)
+
 app.secret_key = secrets.token_bytes(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 TOKENS = {}
 CLIENTS = {"dropbox": os.getenv("DROPBOX_CLIENT_ID", ""), "onedrive": os.getenv("ONEDRIVE_CLIENT_ID", "")}
-REDIRECTS = {p: f"http://127.0.0.1:5000/callback/{p}" for p in CLIENTS}
+REDIRECTS = {p: f"{BASE_URL}/callback/{p}" for p in CLIENTS}
 AUTH_URLS = {"dropbox": "https://www.dropbox.com/oauth2/authorize", "onedrive": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"}
 TOKEN_URLS = {"dropbox": "https://api.dropboxapi.com/oauth2/token", "onedrive": "https://login.microsoftonline.com/common/oauth2/v2.0/token"}
 
 @app.before_request
-def local_only():
-    if request.remote_addr not in ("127.0.0.1", "::1") or request.host.split(":")[0] not in ("localhost", "127.0.0.1"):
+def access_guard():
+    if HOSTED:
+        if request.host.lower() != HOSTED_HOST:
+            abort(403)
+        auth = request.authorization
+        if (not auth or auth.type.lower() != "basic" or auth.username != "owner"
+                or not secrets.compare_digest((auth.password or "").encode(), HOSTED_PASSWORD.encode())):
+            return Response("Authentication required", 401, {"WWW-Authenticate": 'Basic realm="Personal File Finder"', "Cache-Control": "no-store"})
+    elif request.remote_addr not in ("127.0.0.1", "::1") or request.host.split(":")[0] not in ("localhost", "127.0.0.1"):
         abort(403)
     if request.method == "POST" and (not session.get("csrf") or request.form.get("csrf") != session["csrf"]):
         abort(403)
+
+@app.after_request
+def security_headers(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 def api_json(url, token, payload=None):
     headers = {"Authorization": "Bearer " + token}
