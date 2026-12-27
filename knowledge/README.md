@@ -22,3 +22,6 @@ See the release ledger before any deployment.
 Use the repository as the source of truth. Check the working tree, GitHub base,
 and Render commit separately. See [setup](../README.md) and [agent rules](../AGENTS.md).
 Do not paste provider metadata into issues, docs or screenshots.
+
+Design for review: [Private catalog, visual and document search, and ChatGPT handoff](ai-search.md).
+This proposal does not enable content access, retention or paid services.

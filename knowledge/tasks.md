@@ -40,6 +40,9 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   implement incremental sync and deletion first, then resilience and recovery.
 - [ ] B03 Validate keyboard and phone use, owner isolation, provider outages,
   accessible locations and the relevance corpus in the plan.
+- [ ] B04 [Private catalog and AI search](ai-search.md): first build the
+  synthetic S0 relevance benchmark and restart tests. No live access, paid
+  services or private persistence. Reconcile with B02 before implementation.
 
 ## Production
 
