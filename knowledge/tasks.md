@@ -17,6 +17,8 @@ the remote tip and Render before release. Do not merge until the gates pass.
 - [x] A01 Establish the hosted baseline, ignored scratch area, agent instructions and handoff.
 - [x] A02 Keep strict search and add approximate video size ranking across both providers.
 - [x] A03 Cover a wrong format and count, pagination, partial coverage and expiry offline.
+- [x] A03a Reproduce PR #2's stale OneDrive videos and verify the existing folder
+  deletion fix with synthetic paging, moves and missing-parent regression tests.
 - [ ] A04 **Next:** run the browser checklist with synthetic multipage responses.
   Confirm pauses, stale tabs, paths arriving late and partial errors on narrow screens.
 - [ ] A05 Test the release candidate with the owner's existing grants on a private

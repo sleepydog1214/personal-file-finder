@@ -111,6 +111,49 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotIn(b"gone.avi", page.data)
         self.assertIn(b"1 of 1", page.data)
 
+    def test_onedrive_folder_deletion_across_pages_removes_only_its_tree(self):
+        # A folder deletion may be the only marker for the whole subtree.
+        def folder(key, name, parent):
+            return {"id": key, "folder": {}, "name": name, "parentReference": {"id": parent}}
+
+        def child(key, name, parent):
+            return dict(movie(key, name), parentReference={"id": parent})
+
+        pages = [
+            drive({"id": "r", "root": {}, "folder": {}, "name": "root"},
+                  folder("d", "Archive", "r"), folder("s", "Archive copy", "r"),
+                  folder("g", "Reel", "f"), folder("f", "Transfers", "d"),
+                  child("1", "direct.avi", "d"), child("2", "nested.avi", "g"),
+                  child("3", "keep.avi", "s"), child("4", "moved.avi", "f"),
+                  next_page=GRAPH + "page2"),
+            drive(child("4", "moved.avi", "s"), {"id": "d", "deleted": {}}),
+        ]
+        with patch.object(finder, "api_json", side_effect=pages):
+            first = self.start(source="onedrive")
+            self.assertIn(b"/Archive/Transfers/Reel/nested.avi", first.data)
+            self.assertIn(b"/Archive/direct.avi", first.data)
+            listing = finder.active_scan["listings"][0]
+            final = self.advance()
+
+        self.assertEqual(final.status_code, 200)
+        self.assertNotIn(b"direct.avi", final.data)
+        self.assertNotIn(b"nested.avi", final.data)
+        self.assertIn(b"/Archive copy/keep.avi", final.data)
+        self.assertIn(b"/Archive copy/moved.avi", final.data)
+        self.assertIn(b"2 of 2", final.data)
+        self.assertEqual(set(listing.folders), {"r", "s"})
+        self.assertEqual(set(listing.matches), {"3", "4"})
+
+    def test_onedrive_deletes_nested_folder_even_if_parent_record_is_missing(self):
+        listing = Listing("onedrive")
+        entries = [movie("video", "nested.avi"),
+                   {"id": "f", "folder": {}, "name": "Child", "parentReference": {"id": "missing"}},
+                   {"id": "missing", "deleted": {}}, {"id": "missing", "deleted": {}}]
+        for entry in entries:
+            listing.onedrive_item(entry, 5 * GB, "")
+        self.assertFalse(listing.folders)
+        self.assertFalse(listing.matches)
+
     def test_inputs_and_csrf(self):
         self.assertIn(b"Find videos", self.client.get("/").data)
         self.assertEqual(self.client.post("/videos").status_code, 403)

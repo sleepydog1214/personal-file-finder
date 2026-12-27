@@ -3,7 +3,7 @@
 | Version | Status | Evidence |
 | --- | --- | --- |
 | 0.1.0-alpha (baseline label, not a Git tag) | Live at takeover | Render reported the `02907a9` (personal OneDrive endpoint fix) live on render-hosting. Existing eight offline tests passed. Cloud login and file coverage not independently verified. |
-| 0.2.0-alpha | Review branch, not deployed | Agent handoff, video size discovery, progress, format preference, 20 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
+| 0.2.0-alpha | Review branch, not deployed | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 

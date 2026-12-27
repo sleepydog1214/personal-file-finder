@@ -48,6 +48,22 @@ behavior changed. GitHub now includes this repository in the selected
 installation. Branch creation succeeded against the verified hosted base.
 No deployment, cloud drive listing or live OAuth exchange was performed.
 
+## PR #2: deleted OneDrive folders
+
+Two synthetic regressions failed on `f968584` and passed with the existing
+autofix at `c7ba5af`. No additional runtime changes were required.
+
+* Start a paged listing with videos directly under a folder and several levels
+  below it. Move one match to a similarly named sibling, then report only the
+  original folder deleted. Check the returned rows, count, paths and folder IDs:
+  only the sibling and moved videos should survive.
+* Deliver a video and its folder before the parent folder is known. Repeat the
+  missing parent's deletion marker. No descendant folder or video should remain.
+
+All 22 Python tests, JavaScript syntax, simulated DOM controls and whitespace
+checks passed offline. No real drive, browser or deployment was exercised for
+this review. Next: A04, synthetic browser pagination and interruption.
+
 ## Manual or integration gates — not implied by unit tests
 
 - [ ] With synthetic pages in a browser, follow automatic progress, pause and
