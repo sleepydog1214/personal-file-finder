@@ -34,12 +34,12 @@ Filter before either text or vector shortlist, not after the top five.
 1. `connect` binds a synthetic identity. `claim` reserves one read for 30 seconds
    of fixture time and returns an opaque continuation, initially null. There
    is no network read and no loop. Only generated tokens belong here.
-2. `commitPage` decodes a fixture, then verifies the grant, lease, deadline,
-   epoch and incoming checkpoint under a database lock. It saves ordered,
+2. `commitPage` verifies the grant, lease, deadline,
+   epoch and incoming checkpoint under a database lock. It decodes and saves
    normalized changes and the next checkpoint in the **same transaction**.
    A bad page or failed transaction advances neither. Keep the ticket for a
    corrected retry while valid; on expiry reclaim the last committed position.
-3. Nonterminal pages stage events, not searchable rows. At the terminal page
+3. Nonterminal pages stage private changes, not searchable rows. By default
    [reconcile.js](reconcile.js) resolves the entire change set. The transaction
    publishes changed paths and versions, removes missing files, clears staging
    and saves the terminal cursor together. Replay of the same version preserves
@@ -75,7 +75,47 @@ Hiding staged sources trades availability for correctness; their previous rows
 remain on disk until final reconciliation or purge. Purge is logical, not
 backup destruction. Reopen and forced SQL rollback do not prove crash durability.
 
-The terminal reducer loads one source and its pending changes in memory, then
-writes the changed rows. It is a small-fixture reference, **not** a scalable
-worker. Next: compare a bounded incremental implementation with this oracle,
-including invalidation, limits and recovery, before attaching any real source.
+## Compare the runners
+
+The default `oracle` runs the original whole-source [reducer](reconcile.js) at
+the end of each nonempty feed. Pass `{runner: 'incremental', exclusions: ['/hidden']}`
+to `connect` for the alternative. Use fresh disposable databases, not old
+schemas. Both use an indexed table to detect repeated nonterminal checkpoints
+(including a loop back to the starting position); completion or reset clears it.
+Terminal positions can legitimately be reused. Same grant, lease, publication
+and search rules. A page larger than 512 events is rejected by the incremental
+runner before decoding. Retry with valid generated pages, never truncate.
+
+* [Staging](incremental.sql) applies Dropbox path changes in order. C collation
+  makes slash-bounded ranges independent of case folding or SQL wildcards.
+  Explicit children at a move destination survive across pages; a child moved
+  from the original subtree wins a path collision.
+* [Graph](incremental.js) stages the final event per ID and defers resolution.
+  Mark unchanged descendants of affected parents, then propagate paths and
+  removals level by level. Unresolved parents and cycles roll back the terminal
+  page. Reset discards the working tree; only a complete rescan detects absences.
+* Compare dirty IDs to published nodes via keyset paging, 512 keys at a time.
+  Apply the same file/version writer to both reducers. Exclusions use exact,
+  case-sensitive paths and slash boundaries, fixed at connect. Excluded paths
+  **are retained** as synthetic structural metadata, but lose searchable rows
+  and evidence. Re-entry gets a fresh revision. Purge to change policy.
+* Bounded **row counts in JS**, not bytes, wall time or database memory. The
+  working copy, dirty set, token history and SQL transaction can grow. Large
+  folder moves and resets can touch a whole drive. Deep trees require repeated
+  passes. No arbitrary-depth, long-key, provider-page or durability guarantee.
+
+Run `npm test` for both provider contracts and seeded differential cases.
+Run `npm run compare` for the [measurements](../../knowledge/tests.md#b06-incremental-inventory).
+Each runner/size gets a fresh Node process and in-memory PGlite. Generate files
+one page at a time before their parents. Time import including final publication,
+25 edits, unchanged replay, and a folder-only move affecting 1% of files.
+Filter a hybrid mock query to one grant with a matching annotation on another
+drive. Discard one warmup and use nearest-rank p95 of 30 timed queries. Compare
+admitted counts, paths, change counts and a SQL aggregate fingerprint, not
+grant UUIDs or sequence values. The fingerprint is a smoke check, not equality
+proof; the smaller tests compare rows directly.
+
+Heap growth is the largest post-page or post-query JS heap sample minus the
+pre-import baseline after GC. It misses transient allocations. Max RSS covers
+the whole child process including WebAssembly/Postgres, setup and verification.
+Neither number isolates a standalone worker or predicts a Render plan.

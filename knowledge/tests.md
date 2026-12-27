@@ -186,3 +186,33 @@ for both browser scripts, simulated DOM paging and 15 embedded Postgres tests
   rows (local warm p95 7 and 50 ms). **Not an S1 import measurement** or
   hosting estimate. No real provider schema, file bytes, concurrent servers,
   power loss, UI or backup restoration verified. Next: B06, not live access.
+
+## B06 incremental inventory
+
+From the merged PR #6 base: 35 Python tests, browser JS syntax and simulated
+paging, 30 JS database tests (4 retrieval, 11 inventory contracts per runner,
+4 additional comparisons/limits) passed. Retrieval controls stayed at 0/30
+metadata, 24/30 described, 27/30 hybrid. Both providers exercised seeded renames
+across pages, moves, late/invalid parents, recovery, slash boundaries and
+exclusion re-entry. The Dropbox collision case preserves explicitly delivered
+children while giving the moved subtree priority at the same destination.
+
+[Reproduce](../benchmarks/search/INVENTORY.md#compare-the-runners) with
+`npm run compare`. One local run, synthetic OneDrive only, 100 folders, 1%
+excluded. Both runners admitted 9,900 and 99,000 files, matched the aggregate
+logical fingerprint at each size and returned only the permitted, relocated hit.
+
+| Files | Runner | Initial ms | 25 edits ms | Replay ms | Folder move ms | Warm p95 ms | Sampled JS growth MiB | Max RSS MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10000 | oracle | 258.1 | 24.1 | 21.2 | 23.5 | 2.4 | 28.4 | 1398.4 |
+| 10000 | incremental | 581.9 | 9 | 3.5 | 17.3 | 2.4 | 15 | 1397.2 |
+| 100000 | oracle | 2715.3 | 222.7 | 199 | 226.8 | 10.1 | 248.5 | 1495.7 |
+| 100000 | incremental | 8444.4 | 49.4 | 6.6 | 117.7 | 11.1 | 15.5 | 1774 |
+
+**Decision:** retain the incremental path for fixture deltas, not as a Render
+sizing recommendation. At 100k, edits were faster and JS retained less at
+sample points, but first load was slower and process high-water memory was
+higher. Both met the 2 s repeat-query goal for a single selective mock query.
+This is not a dense vector benchmark. No provider throughput, long-running
+churn, private data, model, production Postgres, concurrent worker, UI or
+deployment test. Next: B07 with synthetic results and coverage only.

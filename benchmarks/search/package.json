@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 offline.test.js sync.test.js",
-    "benchmark": "node benchmark.js"
+    "benchmark": "node benchmark.js",
+    "compare": "node compare.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",

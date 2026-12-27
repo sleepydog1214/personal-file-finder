@@ -3,13 +3,21 @@ import {randomUUID} from 'node:crypto';
 import {analyze, search} from './catalog.js';
 import {decode, sourceKey} from './providers.js';
 import {reconcile} from './reconcile.js';
+import {batchSize, stage, finish} from './incremental.js';
 
-export async function connect(db, identity) {
+// Fixture-only, case-sensitive prefixes in normalized provider paths.
+// Policy is fixed for the grant: changing it requires purge and rebuild.
+export async function connect(db, identity, {runner = 'oracle', exclusions = []} = {}) {
+  if (!Array.isArray(exclusions) || !exclusions.every(path => typeof path === 'string' &&
+      path.startsWith('/') && path.slice(1).split('/').every(s => s.trim() && s !== '.' && s !== '..'))) {
+    throw Error('invalid exclusion');
+  }
   const source = sourceKey(identity);
   const grant = randomUUID();
   await db.transaction(async tx => {
     await tx.query('INSERT INTO checkpoints(source) VALUES ($1)', [source]);
-    await tx.query('INSERT INTO inventories(source,grant_id) VALUES ($1,$2)', [source, grant]);
+    await tx.query('INSERT INTO inventories(source,grant_id,runner,exclusions) VALUES ($1,$2,$3,$4)',
+      [source, grant, runner, exclusions]);
   });
   return {...identity, grant};
 }
@@ -32,7 +40,7 @@ export async function claim(db, handle, now = Date.now()) {
 }
 
 async function check(tx, ticket, now) {
-  const {rows: [row]} = await tx.query(`SELECT rebuilding, continuations FROM inventories
+  const {rows: [row]} = await tx.query(`SELECT rebuilding, runner, exclusions FROM inventories
     WHERE source=$1 AND grant_id=$2 AND lease=$3 AND deadline>$4 AND epoch=$5
     AND cursor_value IS NOT DISTINCT FROM $6 FOR UPDATE`,
   [sourceKey(ticket), ticket.grant, ticket.lease, now, ticket.epoch, ticket.cursor]);
@@ -45,8 +53,10 @@ export async function reset(db, ticket, now = Date.now()) {
     await check(tx, ticket, now);
     const source = sourceKey(ticket);
     await tx.query('DELETE FROM pending WHERE source=$1', [source]);
+    await tx.query('DELETE FROM working WHERE source=$1', [source]);
+    await tx.query('DELETE FROM seen_pages WHERE source=$1', [source]);
     await tx.query(`UPDATE inventories SET phase='reset', epoch=epoch+1, rebuilding=true,
-      cursor_value=NULL, lease=NULL, deadline=NULL, retry_at=NULL, continuations='{}' WHERE source=$1`, [source]);
+      cursor_value=NULL, lease=NULL, deadline=NULL, retry_at=NULL WHERE source=$1`, [source]);
   });
 }
 
@@ -62,7 +72,7 @@ export async function defer(db, ticket, retryMs, now = Date.now()) {
 
 // Batch writes keep the fixture runner small. Each terminal page rebuilds the
 // source tree in memory; this deliberately trades scale for a simple oracle.
-async function publish(tx, provider, source, rebuilding) {
+async function publish(tx, provider, source, rebuilding, exclusions) {
   const {rows: changes} = await tx.query(
     'SELECT event FROM pending WHERE source=$1 ORDER BY seq', [source]);
   if (!changes.length && !rebuilding) return 0;
@@ -70,6 +80,16 @@ async function publish(tx, provider, source, rebuilding) {
     'SELECT entry FROM nodes WHERE source=$1', [source]);
   const previous = before.map(row => row.entry);
   const current = reconcile(provider, rebuilding ? [] : previous, changes.map(row => row.event));
+  const changed = await writeBatch(tx, source, previous, current, exclusions);
+  await tx.query('DELETE FROM pending WHERE source=$1', [source]);
+  return changed;
+}
+
+// Excluded paths remain structural metadata in this synthetic experiment,
+// never searchable files or analysis work. Re-admission gets a fresh revision.
+async function writeBatch(tx, source, previous, current, exclusions) {
+  const eligible = e => e && !e.folder &&
+    !exclusions.some(prefix => e.path === prefix || e.path.startsWith(prefix + '/'));
   const byId = new Map(previous.map(item => [item.id, item]));
   const updates = current.filter(item => {
     const old = byId.get(item.id);
@@ -78,8 +98,9 @@ async function publish(tx, provider, source, rebuilding) {
   });
   const removed = new Set(byId.keys());
   for (const item of current) removed.delete(item.id);
-  const changed = updates.filter(item => !item.folder && byId.get(item.id)?.stamp !== item.stamp);
-  const edits = changed.filter(item => byId.has(item.id));
+  const visible = updates.filter(eligible);
+  const changed = visible.filter(item => !eligible(byId.get(item.id)) || byId.get(item.id).stamp !== item.stamp);
+  const edits = changed.filter(item => eligible(byId.get(item.id)));
   if (removed.size) {
     await tx.query('DELETE FROM nodes WHERE source=$1 AND remote_id=ANY($2::text[])',
       [source, [...removed]]);
@@ -90,48 +111,60 @@ async function publish(tx, provider, source, rebuilding) {
       ON CONFLICT(source, remote_id) DO UPDATE SET entry=excluded.entry`,
     [source, JSON.stringify(updates)]);
   }
-  const converted = updates.filter(e => e.folder && byId.has(e.id) && !byId.get(e.id).folder);
+  const converted = updates.filter(e => !eligible(e) && eligible(byId.get(e.id)));
   const obsolete = [...removed, ...converted.map(e => e.id)];
   if (obsolete.length) {
     await tx.query('DELETE FROM files WHERE source=$1 AND remote_id=ANY($2::text[])', [source, obsolete]);
   }
   // Retain existing mock evidence for metadata-only changes. Replacing a
   // version clears every content field even when no new annotation exists.
-  if (updates.length) {
+  if (visible.length) {
     await tx.query(`INSERT INTO files(source,remote_id,revision,name,metadata,terms)
       SELECT source, remote_id, nextval('file_revision'), entry->>'name',
         to_tsvector('english', regexp_replace(entry->>'path','[^a-zA-Z0-9]+',' ','g')), ''::tsvector
       FROM nodes WHERE source=$1 AND remote_id=ANY($2::text[]) AND NOT (entry->>'folder')::boolean
       ON CONFLICT(source, remote_id) DO UPDATE SET
-        name=excluded.name, metadata=excluded.metadata`, [source, updates.map(e => e.id)]);
+        name=excluded.name, metadata=excluded.metadata`, [source, visible.map(e => e.id)]);
   }
   if (edits.length) {
     await tx.query(`UPDATE files SET revision=nextval('file_revision'), terms=''::tsvector,
         description=NULL, embedding=NULL
       WHERE source=$1 AND remote_id=ANY($2::text[])`, [source, edits.map(e => e.id)]);
   }
-  await tx.query('DELETE FROM pending WHERE source=$1', [source]);
   return changed.length;
 }
 
 export async function commitPage(db, ticket, page, now = Date.now()) {
-  const {events, more, cursor} = decode(ticket, page);
   const source = sourceKey(ticket);
   return db.transaction(async tx => {
-    const {rebuilding, continuations} = await check(tx, ticket, now);
-    const seen = [...continuations];
-    if (ticket.cursor !== null && !seen.includes(ticket.cursor)) seen.push(ticket.cursor);
-    if (more && (cursor === ticket.cursor || seen.includes(cursor))) {
-      throw Error('non-advancing checkpoint');
+    const {rebuilding, runner, exclusions} = await check(tx, ticket, now);
+    if (runner === 'incremental' && (ticket.provider === 'dropbox' ? page?.entries : page?.value)?.length > batchSize) {
+      throw Error('oversize fixture page');
     }
-    await tx.query(`INSERT INTO pending(source,event)
-      SELECT $1, event FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS p(event, ord)
-      ORDER BY ord`, [source, JSON.stringify(events)]);
-    const changed = more ? 0 : await publish(tx, ticket.provider, source, rebuilding);
+    const {events, more, cursor} = decode(ticket, page);
+    if (more) {
+      if (ticket.cursor !== null) {
+        await tx.query('INSERT INTO seen_pages VALUES ($1,$2) ON CONFLICT DO NOTHING', [source, ticket.cursor]);
+      }
+      const {affectedRows} = await tx.query(
+        'INSERT INTO seen_pages VALUES ($1,$2) ON CONFLICT DO NOTHING', [source, cursor]);
+      if (!affectedRows) throw Error('non-advancing checkpoint');
+    } else {
+      await tx.query('DELETE FROM seen_pages WHERE source=$1', [source]);
+    }
+    let changed = 0;
+    if (runner === 'incremental') {
+      await stage(tx, ticket.provider, source, events);
+      if (!more) changed = await finish(tx, ticket.provider, source, rebuilding, exclusions, writeBatch);
+    } else {
+      await tx.query(`INSERT INTO pending(source,event)
+        SELECT $1, event FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS p(event, ord)
+        ORDER BY ord`, [source, JSON.stringify(events)]);
+      if (!more) changed = await publish(tx, ticket.provider, source, rebuilding, exclusions);
+    }
     await tx.query(`UPDATE inventories SET phase=$2, cursor_value=$3, rebuilding=$4,
-      lease=NULL, deadline=NULL, retry_at=NULL, continuations=$5
-      WHERE source=$1`, [source, more ? 'paging' : 'complete',
-      cursor, more && rebuilding, more ? [...seen, cursor] : []]);
+      lease=NULL, deadline=NULL, retry_at=NULL
+      WHERE source=$1`, [source, more ? 'paging' : 'complete', cursor, more && rebuilding]);
     return {complete: !more, changed};
   });
 }

@@ -90,3 +90,14 @@ Page events and resume state commit together. Only a terminal page publishes a
 searchable tree. Full text and mock vectors use the same authorized candidates
 before limits. Purge cascades by source; no new Flask route, real connection,
 persistent hosted storage or change to the live video scan.
+
+### B06: incremental comparison
+
+An alternative fixture runner stores a private working tree and page history
+alongside the last published snapshot. Changes and cursor commit together;
+publication walks dirty IDs in batches of 512 in one final transaction. The
+[reference and incremental runners](../benchmarks/search/INVENTORY.md) share
+grant checks, exclusion policy and batch writes, not reconciliation. Exclusions
+suppress indexing, not structural metadata retention. They are **not** access
+control for private roots. More SQL state reduced sampled JS heap growth, not
+total memory at 100k. No hosting decision follows from this experiment.

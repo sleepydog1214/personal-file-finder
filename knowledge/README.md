@@ -16,8 +16,8 @@ Read these in order before each task:
 check. PR #4 is a design only. Real provider behavior still needs owner consent.
 
 **Search track:** [S0 retrieval and S1 inventory evidence](tests.md#s1-offline-inventory)
-and the [offline runner](../benchmarks/search/INVENTORY.md). Next: compare a
-bounded incremental sync with the fixture oracle. No real import or paid
+and the [offline runner](../benchmarks/search/INVENTORY.md). Next: B07 synthetic search results,
+coverage and action checks. See [B06 tradeoffs](tests.md#b06-incremental-inventory). No real import or paid
 infrastructure. The existing alpha browser checks are still open.
 See the release ledger before any deployment.
 

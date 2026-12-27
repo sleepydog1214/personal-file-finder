@@ -8,6 +8,12 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+**2026-12-27 (Central), B06:** Verified PR #6 merged on the tracked branch;
+Render still reported PR #3 live. The bounded runner, measurements and handoff
+are offline only. No service settings, provider permissions, migration, hosted
+database, deployment or release. Revert the benchmark changes to undo; use a
+new disposable catalog, never a service database.
+
 **2026-12-27 (Central), S1 recheck:** GitHub confirmed PR #5 merged into the
 tracked branch. Render still reported PR #3 live at inspection. S0 and S1 are
 offline experiments, not new web releases. No service configuration change,

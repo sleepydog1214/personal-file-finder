@@ -19,11 +19,12 @@ cd benchmarks/search
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
 npm run benchmark
+npm run compare  # optional S1, fresh processes; allow several GiB locally
 node scale.js  # optional, allow ~2 GiB process memory
 ```
 
 After install the runs are local. PGlite runs WebAssembly PostgreSQL with
-pgvector; 001.sql and inventory.sql are applied to a disposable instance, never a configured DB.
+pgvector; 001.sql, inventory.sql and incremental.sql are applied to a disposable instance, never a configured DB.
 The restart test creates its own ignored scratch directory, closes and opens
 the database, then removes the directory. All other catalogs live in memory.
 If interrupted, discard the temporary search-db-* under scratch after exit.

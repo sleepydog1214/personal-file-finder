@@ -7,7 +7,6 @@ CREATE TABLE IF NOT EXISTS inventories (
     lease uuid,
     deadline bigint,
     retry_at bigint,
-    continuations text[] NOT NULL DEFAULT '{}',
     phase text NOT NULL DEFAULT 'initial' CHECK (phase IN ('initial','paging','reset','interrupted','complete')),
     rebuilding boolean NOT NULL DEFAULT true,
     CHECK ((lease IS NULL) = (deadline IS NULL))
