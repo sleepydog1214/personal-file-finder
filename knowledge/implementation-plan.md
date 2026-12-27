@@ -32,8 +32,10 @@ This is a design, not a change to the alpha access policy. It recommends
 Postgres for persistent descriptions and resumable work, subject to the
 benchmarks and owner approvals below. [S0](tests.md#s0-offline-search) tested ranking and restart on synthetic data
 only. PGlite is the throwaway SQL test host, not a Flask or production dependency.
-Next compare filtered retrieval and inventory on synthetic provider changes
-before deciding B02; the persistence gate remains closed.
+[S1 fixture inventory](tests.md#s1-offline-inventory) now exercises synthetic
+provider changes with filtered retrieval. Its final reconciliation still
+materializes a whole source. B06 measures a bounded alternative before B02;
+the persistence gate remains closed.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold

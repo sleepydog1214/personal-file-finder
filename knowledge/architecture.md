@@ -80,3 +80,13 @@ No live drive checks or owner grant changes during development.
 with disposable PostgreSQL/pgvector, synthetic rows and mocked annotations.
 No import from Flask, runtime migration, live grants or query telemetry.
 The fixture's monotone revision numbers are not cloud version semantics.
+
+## S1: fixture inventory, not a runtime service
+
+[Change feed contract](../benchmarks/search/INVENTORY.md). This adds a second
+fixture path alongside the original S0 numeric replay. Both use one disposable
+PGlite schema. In S1 a random grant is bound to provider, account and drive.
+Page events and resume state commit together. Only a terminal page publishes a
+searchable tree. Full text and mock vectors use the same authorized candidates
+before limits. Purge cascades by source; no new Flask route, real connection,
+persistent hosted storage or change to the live video scan.

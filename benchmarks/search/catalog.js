@@ -6,6 +6,7 @@ export async function openCatalog(directory) {
   const db = new PGlite({dataDir: directory, extensions: {vector}});
   try {
     await db.exec(readFileSync(new URL('./001.sql', import.meta.url), 'utf8'));
+    await db.exec(readFileSync(new URL('./inventory.sql', import.meta.url), 'utf8'));
     return db;
   } catch (error) {
     await db.close();
@@ -85,7 +86,7 @@ export async function ingest(db, items) {
 // single-term searches for partial matches, not a hard phrase filter.
 export const modes = ['metadata', 'described', 'hybrid'];
 
-export async function search(db, query, mode) {
+export async function search(db, query, mode, grants = null) {
   if (!modes.includes(mode)) throw Error('unknown mode');
   const words = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
   if (!words.length) return [];
@@ -111,16 +112,23 @@ export async function search(db, query, mode) {
     SELECT source, remote_id, row_number() OVER (ORDER BY distance, source, remote_id) AS pos
     FROM (
       SELECT source, remote_id, embedding <=> $${params.length}::vector AS distance
-      FROM files WHERE embedding IS NOT NULL
+      FROM eligible WHERE embedding IS NOT NULL
       ORDER BY distance, source, remote_id LIMIT 100
     ) nearest WHERE distance < 1` : '';
+  // Filter both candidate pools before ranking or applying either limit.
+  let scope = 'WHERE grant_id IS NULL';  // numeric S0 fixture only
+  if (grants !== null) {
+    params.push(grants);
+    scope = `WHERE grant_id = ANY($${params.length}::uuid[])`;
+  }
   const {rows} = await db.query(`
-    WITH query AS (SELECT to_tsquery('english', $1) AS q),
+    WITH eligible AS NOT MATERIALIZED (SELECT * FROM searchable ${scope}),
+    query AS (SELECT to_tsquery('english', $1) AS q),
     candidates AS (
       SELECT source, remote_id, row_number() OVER (ORDER BY relevance DESC, source, remote_id) AS pos
       FROM (
         SELECT source, remote_id, ${lexical} AS relevance
-        FROM files, query WHERE ${matches}
+        FROM eligible, query WHERE ${matches}
         ORDER BY relevance DESC, source, remote_id LIMIT 100
       ) best
       ${vector}
@@ -130,7 +138,7 @@ export async function search(db, query, mode) {
     )
     SELECT source AS provider, remote_id AS id, name,
            ${mode === 'metadata' ? 'NULL' : 'description'} AS evidence
-    FROM fused JOIN files USING(source, remote_id)
+    FROM fused JOIN eligible USING(source, remote_id)
     ORDER BY ${fact === '0' ? '' : fact + ' DESC,'} score DESC, source, remote_id
     LIMIT 5`, params);
   return rows;

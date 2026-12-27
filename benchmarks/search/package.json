@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test offline.test.js",
+    "test": "node --test --test-concurrency=1 offline.test.js sync.test.js",
     "benchmark": "node benchmark.js"
   },
   "dependencies": {
