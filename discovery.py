@@ -87,6 +87,19 @@ class Listing:
         self.matches.pop(key, None)
         self.folders.pop(key, None)
         if "deleted" in item:
+            removed = {key}
+            changed = True
+            while changed:
+                changed = False
+                for folder_id, (_, parent) in self.folders.items():
+                    if folder_id not in removed and parent in removed:
+                        removed.add(folder_id)
+                        changed = True
+            for match_id, row in list(self.matches.items()):
+                if row.get("parent") in removed:
+                    del self.matches[match_id]
+            for folder_id in removed:
+                self.folders.pop(folder_id, None)
             return
         parent = item.get("parentReference") or {}
         if "folder" in item or "root" in item:
