@@ -1,0 +1,79 @@
+import io
+import time
+import unittest
+from unittest.mock import patch
+from urllib.error import URLError
+import app as finder
+
+class FinderTests(unittest.TestCase):
+    def setUp(self):
+        finder.app.config["TESTING"] = True
+        finder.TOKENS.clear()
+        self.client = finder.app.test_client()
+
+    def tearDown(self):
+        finder.TOKENS.clear()
+
+    def csrf(self):
+        self.client.get("/")
+        with self.client.session_transaction() as session:
+            return session["csrf"]
+
+    def test_home_and_guards(self):
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Personal File Finder", page.data)
+        self.assertEqual(self.client.post("/connect/dropbox").status_code, 403)
+        self.assertEqual(self.client.get("/", headers={"Host": "evil.example"}).status_code, 403)
+
+    def test_oauth_state_and_exchange(self):
+        with patch.dict(finder.CLIENTS, {"dropbox": "test-client"}):
+            csrf = self.csrf()
+            response = self.client.post("/connect/dropbox", data={"csrf": csrf})
+            self.assertIn("code_challenge=", response.location)
+            with self.client.session_transaction() as session:
+                state = session["oauth"]["state"]
+            with patch.object(finder, "urlopen", return_value=io.BytesIO(b'{"access_token":"fake","expires_in":3600}')):
+                response = self.client.get("/callback/dropbox", query_string={"state": state, "code": "code"})
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(finder.connected("dropbox"))
+            self.assertEqual(finder.TOKENS["dropbox"]["value"], "fake")
+            self.assertEqual(self.client.get("/callback/dropbox?state=bad&code=x").status_code, 400)
+
+    def test_dropbox_pagination_and_file_only(self):
+        finder.TOKENS["dropbox"] = {"value": "fake", "expires": time.time() + 60}
+        pages = [
+            {"matches": [{"metadata": {"metadata": {".tag": "file", "name": "a.mp4", "path_display": "/a.mp4", "size": 10}}}], "has_more": True, "cursor": "next"},
+            {"matches": [{"metadata": {"metadata": {".tag": "folder", "name": "folder"}}}], "has_more": False},
+        ]
+        with patch.object(finder, "api_json", side_effect=pages) as api:
+            rows, more = finder.search_dropbox("a")
+        self.assertEqual([row["name"] for row in rows], ["a.mp4"])
+        self.assertFalse(more)
+        self.assertEqual(api.call_count, 2)
+
+    def test_onedrive_pagination_host_guard(self):
+        finder.TOKENS["onedrive"] = {"value": "fake", "expires": time.time() + 60}
+        with patch.object(finder, "api_json", return_value={"value": [], "@odata.nextLink": "https://evil.example/"}):
+            with self.assertRaises(ValueError):
+                finder.search_onedrive("clip")
+
+    def test_results_filter_and_escape(self):
+        finder.TOKENS.update({p: {"value": "fake", "expires": time.time() + 60} for p in finder.CLIENTS})
+        rows = [{"source": "OneDrive", "name": "<clip>.MP4", "path": "/movies", "modified": "", "size": 3, "url": "javascript:alert(1)"}, {"source": "Dropbox", "name": "note.txt", "path": "/note.txt", "modified": "", "size": 4, "url": ""}]
+        with patch.object(finder, "search_dropbox", return_value=(rows, False)), patch.object(finder, "search_onedrive", return_value=([], False)):
+            page = self.client.get("/", query_string={"q": "clip", "ext": "mp4"})
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"&lt;clip&gt;.MP4", page.data)
+        self.assertNotIn(b"note.txt", page.data)
+        self.assertNotIn(b"javascript:alert", page.data)
+
+    def test_provider_failure_is_visible(self):
+        finder.TOKENS["dropbox"] = {"value": "fake", "expires": time.time() + 60}
+        with patch.object(finder, "search_dropbox", side_effect=URLError("offline")):
+            page = self.client.get("/", query_string={"q": "clip", "source": "dropbox"})
+        self.assertIn(b"Dropbox search failed", page.data)
+
+if __name__ == "__main__":
+    unittest.main()
+
