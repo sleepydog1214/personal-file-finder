@@ -15,9 +15,10 @@ Read these in order before each task:
 **Hosting:** PR #3 (previews and downloads) was live at the last Render
 check. PR #4 is a design only. Real provider behavior still needs owner consent.
 
-**Search track:** [S0 results](tests.md#s0-offline-search) and
-[offline reproduction](../benchmarks/search/README.md). Next: S1 on synthetic
-change pages, not a hosted import. The alpha browser checks remain open.
+**Search track:** [S0 retrieval and S1 inventory evidence](tests.md#s1-offline-inventory)
+and the [offline runner](../benchmarks/search/INVENTORY.md). Next: compare a
+bounded incremental sync with the fixture oracle. No real import or paid
+infrastructure. The existing alpha browser checks are still open.
 See the release ledger before any deployment.
 
 Use the repository as the source of truth. Check the working tree, GitHub base,

@@ -42,9 +42,12 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   accessible locations and the relevance corpus in the plan.
 - [x] B04 [Private catalog and AI search](ai-search.md): S0 synthetic retrieval
   comparison, restart/replay controls and local scale smoke. See [evidence](tests.md#s0-offline-search).
-- [ ] B05 S1, fixtures only: drive-specific opaque checkpoints, stable identities,
-  moves, tombstones and partial coverage. Test invalidation and purge before
-  any provider connection. B02 consent and cost gates still apply.
+- [x] B05 S1 fixture inventory: opaque checkpoints, source identity, recovery,
+  moves, tombstones, search visibility, late annotations and purge. [Evidence](tests.md#s1-offline-inventory).
+- [ ] B06 S1 continuation, offline: compare bounded incremental changes with the
+  [oracle](../benchmarks/search/INVENTORY.md) on seeded moves, rename storms,
+  uncertain parents and exclusions. Measure memory, ingest and filtered search
+  at 10k/100k. Continue to require B02 approval before any hosted data.
 
 ## Production
 

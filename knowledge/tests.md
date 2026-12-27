@@ -161,3 +161,28 @@ load and p95 of 30 subsequent hybrid queries, rounded milliseconds:
 No paid calls. Eight mock dimensions, short repeated captions, SQL bulk load and
 one process. Do not extrapolate to Render, real vectors, OCR or drive ingestion.
 Next: S1 synthetic inventory changes. Keep the live-access and cost gates.
+
+## S1 offline inventory
+
+[Run the suite](../benchmarks/search/README.md) · [fixture contract](../benchmarks/search/INVENTORY.md).
+On the branch based on merged PR #5, 35 offline Python tests, JS syntax checks
+for both browser scripts, simulated DOM paging and 15 embedded Postgres tests
+(4 S0 + 11 S1) passed. No real drive, AI, deployment, cloud job or paid access.
+
+* Simulated ordered Dropbox path removals/replacements, prefix safety, folder
+  moves, opaque revisions and empty terminal cursors. Graph covered late
+  parents, folder rename, move out of a removed tree, repeated IDs, deletions
+  and final delta reuse. Rejected malformed pages, bad links and folder cycles.
+* Closed and reopened after a staged page. Forced the terminal SQL checkpoint
+  update to fail after changes were written; verified rollback, retry without
+  skipping a deletion and rejection of the old ticket. Tested lease takeover,
+  retry delay, reset during paging and no reanalysis on unchanged replay.
+* Verified that a changed file loses mock terms, evidence and vector; a rename
+  keeps evidence. Tested stale annotations, disconnect/reconnect, purging five
+  tables, cross-account/namespace copies, partial coverage and pre-ranking
+  isolation against 120 unauthorized distractors.
+* Repeated the S0 evaluation: 0/30 metadata, 24/30 described, 27/30 hybrid.
+  The S0 size smoke still found all three anchors in five at 10k and 100k
+  rows (local warm p95 7 and 50 ms). **Not an S1 import measurement** or
+  hosting estimate. No real provider schema, file bytes, concurrent servers,
+  power loss, UI or backup restoration verified. Next: B06, not live access.

@@ -8,6 +8,11 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+**2026-12-27 (Central), S1 recheck:** GitHub confirmed PR #5 merged into the
+tracked branch. Render still reported PR #3 live at inspection. S0 and S1 are
+offline experiments, not new web releases. No service configuration change,
+manual deployment, paid resource or live drive validation for this slice.
+
 **2026-12-27 (Central):** Render reported the manual deployment of PR #3
 as live. PR #4 merged into the hosted branch as documentation only.
 S0 is offline tooling, not a new web release. No deployment or configuration

@@ -1,4 +1,4 @@
-# Offline search benchmark (S0)
+# Offline search benchmark (S0 + S1)
 
 Does ranking by file descriptions beat misleading filenames? This is a retrieval
 experiment, **not** an image reader, OCR system, AI quality test or web feature.
@@ -23,7 +23,7 @@ node scale.js  # optional, allow ~2 GiB process memory
 ```
 
 After install the runs are local. PGlite runs WebAssembly PostgreSQL with
-pgvector; 001.sql is applied to a disposable instance, never a configured DB.
+pgvector; 001.sql and inventory.sql are applied to a disposable instance, never a configured DB.
 The restart test creates its own ignored scratch directory, closes and opens
 the database, then removes the directory. All other catalogs live in memory.
 If interrupted, discard the temporary search-db-* under scratch after exit.
@@ -73,7 +73,10 @@ peak RSS covers the whole Node/WASM process, not a Render database instance.
 This tiny-vector run cannot size real embeddings, predict hosting costs, or
 establish native Postgres concurrency and crash durability.
 
-No provider adapters, URLs, production grants, browser routes or background
-workers. The transaction mock uses sequential numbers, not real change tokens.
-Do not turn this harness into a live importer. Remove this directory and the
-video control to drop the experiment; no app migration or rollback is needed.
+## S1: synthetic inventory
+
+`npm test` also runs the [change-feed simulator](INVENTORY.md). It uses
+provider-shaped synthetic pages and inert cursors. Only S0 uses numeric
+checkpoints. No production credentials, browser routes or background workers.
+Remove this directory and the video control to drop the experiment; no app
+migration or rollback is needed.
