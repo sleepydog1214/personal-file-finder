@@ -78,7 +78,7 @@ class Listing:
         elif item[".tag"] == "file":
             row = video(item["name"], item.get("size"), target, preferred)
             if row:
-                row.update(path=item.get("path_display") or key, modified=item.get("server_modified", ""))
+                row.update(file_id=item.get("id"), path=item.get("path_display") or key, modified=item.get("server_modified", ""))
                 self.matches[key] = row
 
     def onedrive_item(self, item, target, preferred):
@@ -108,7 +108,7 @@ class Listing:
             mime = (item["file"] or {}).get("mimeType", "")
             row = video(item["name"], item.get("size"), target, preferred, mime)
             if row:
-                row.update(parent=parent.get("id"), path=unquote(parent.get("path", "").split(":", 1)[-1]),
+                row.update(file_id=key, parent=parent.get("id"), path=unquote(parent.get("path", "").split(":", 1)[-1]),
                            url=item.get("webUrl", ""), modified=item.get("lastModifiedDateTime", ""))
                 self.matches[key] = row
 

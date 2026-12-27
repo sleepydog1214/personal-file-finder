@@ -2,6 +2,12 @@
 
 ## Alpha: find without a name
 
+**Result actions:** show provider-generated previews for probable images and
+a per-file Download action in both lists. Scans remain metadata-only. Keep
+Dropbox search independent of optional file access. Check both providers on
+private fixtures with owner consent before treating downloads as verified.
+
+
 1. Establish the hosted baseline and a repeatable offline suite. Keep exact
    keyword search; add a separate metadata scan that does not depend on either
    provider indexing a guessed filename.

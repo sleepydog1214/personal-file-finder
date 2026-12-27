@@ -3,9 +3,17 @@
 | Version | Status | Evidence |
 | --- | --- | --- |
 | 0.1.0-alpha (baseline label, not a Git tag) | Live at takeover | Render reported the `02907a9` (personal OneDrive endpoint fix) live on render-hosting. Existing eight offline tests passed. Cloud login and file coverage not independently verified. |
-| 0.2.0-alpha | Review branch, not deployed | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
+| 0.2.0-alpha | Live on Render (e682784) | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
+| 0.2.1-alpha | Candidate only, not deployed | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Verify provider behavior before release. |
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
+
+**2026-12-26 (Central):** PR #2 merged to `render-hosting` at `e68278428f320731bf28bf37e9e8f8c2ba603696`.
+No automatic build was visible at the first check. With owner approval, a
+manual deployment of the branch tip went live at 22:26 Central. Render confirmed
+the merge SHA, one worker and automatic deployment still enabled. Anonymous
+checks passed (see tests.md); hosted provider searches remain unverified.
+Recheck the deploy history on the next merge. Reconnect drives after restart.
 
 Last verified Render baseline: [personal account endpoint fix](https://github.com/sleepydog1214/personal-file-finder/commit/02907a900067679095e0b89df33f412fcfd850e5).
 Before relying on it, resolve the SHA from GitHub and Render again.

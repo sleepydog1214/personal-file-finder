@@ -12,8 +12,11 @@ Read these in order before each task:
 4. [Tests](tests.md) — reproduction, coverage and live checks.
 5. [Releases](releases.md) — what is actually running and how to roll back.
 
-**Next:** test the alpha branch in a browser using synthetic multipage
-responses. Then verify real drives with owner consent before beta.
+**Candidate:** image thumbnails and per-file downloads on a separate branch.
+See the permissions and private test checklist in tests.md. Not live.
+
+**Next:** finish the remaining synthetic browser checks in tasks.md. PR #2
+is live on Render. Verify real drives with owner consent before beta.
 See the release ledger before any deployment.
 
 Use the repository as the source of truth. Check the working tree, GitHub base,

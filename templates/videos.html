@@ -16,15 +16,16 @@
   {% endif %}
   {% if rows %}
     <p>Showing {{ rows|length }} of {{ count }} candidates{% if more %} so far{% endif %}. Closest sizes first, with a small preference for the suggested format.</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Video</th><th>Size</th><th>Location</th><th>Modified</th></tr></thead>
+    {% from "file_actions.html" import file_name, download with context %}
+    <div class="table-wrap"><table class="results">
+      <thead><tr><th>Video</th><th>Size</th><th>Location</th><th>Modified</th><th>Action</th></tr></thead>
       <tbody>{% for row in rows %}<tr>
-        <td class="path">{% if row.url %}<a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.name }}</a>{% else %}<strong>{{ row.name }}</strong>{% endif %}
-        {% if row.preferred %}<br>Format matches{% endif %}</td>
+        <td>{{ file_name(row) }}</td>
         <td title="{{ row.size }} bytes">{{ '%.2f'|format(row.size / 1000000000) }}&nbsp;GB<br>
           <small>{% if not row.distance %}Exact size{% elif row.distance < 5000000 %}Within 5 MB{% else %}{{ '%.2f'|format(row.distance / 1000000000) }}&nbsp;GB {{ 'over' if row.size > scan.target else 'under' }}{% endif %}</small></td>
         <td class="path"><strong>{{ row.source }}</strong><br>{{ row.path }}</td>
-        <td>{{ row.modified[:10] or '—' }}</td>
+        <td data-label="Modified">{{ row.modified[:10] or '—' }}</td>
+        <td class="action">{{ download(row) }}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
   {% elif more %}<p>No candidates yet. More folders remain to be checked.</p>

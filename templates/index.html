@@ -28,7 +28,30 @@
     table { border-collapse: collapse; width: 100%; text-align: left; }
     th, td { border-bottom: 1px solid #e4eaf1; padding: 12px 8px; vertical-align: top; }
     th { color: #56687c; font-size: .85rem; } td.path { overflow-wrap: anywhere; color: #56687c; }
+    .results td { vertical-align: middle; overflow-wrap: anywhere; }
+    .file { display: flex; align-items: center; gap: 12px; font-size: .95rem; }
+    .file > div { min-width: 0; }
+    .preview { position: relative; flex: 0 0 72px; height: 72px; display: grid; place-items: center;
+               color: #56687c; background: #edf2f8; border-radius: 8px; overflow: hidden; font-size: .75rem; }
+    .preview img { position: absolute; inset: 0; object-fit: contain; background: #edf2f8; }
+    .download { display: inline-flex; border: 1px solid #b7ceef; background: #f4f8ff; padding: 8px 12px;
+                font-size: .9rem; border-radius: 8px; text-decoration: none; font-weight: 600; }
+    .download:hover, .download:focus-visible { background: #e1ecff; border-color: currentColor; }
+    .provider form + form { margin-top: 10px; }
+    @media (max-width: 760px) {
+      main { padding: 20px 12px 40px; }
+      .card { padding: 14px; }
+      .results, .results tbody { display: block; }
+      .results thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .results tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+                    gap: 6px 12px; border-top: 1px solid #dce4ed; padding: 14px 0; }
+      .results td { border: 0; padding: 0; font-size: .88rem; }
+      .results td:first-child, .results td.path, .results td.action { grid-column: 1 / -1; }
+      .results td.action { margin-top: 4px; }
+      .results td[data-label]::before { content: attr(data-label) ": "; color: #56687c; }
+    }
   </style>
+  <script src="{{ url_for('static', filename='previews.js') }}"></script>
 </head>
 <body><main>
   <h1>Personal File Finder</h1>
@@ -53,6 +76,14 @@
           <p class="muted">Client ID not configured. See README for setup.</p>
           <button disabled>Connect {{ label }}</button>
         {% endif %}
+        {% if p == 'dropbox' and clients[p] and not (connected[p] and dropbox_content) %}
+          <form method="post" action="{{ url_for('connect', provider=p) }}">
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <input type="hidden" name="content" value="yes">
+            <button class="secondary">{{ 'Enable previews and downloads' if connected[p] else 'Connect with previews and downloads' }}</button>
+            <p class="muted">Requires read-only file access. The app owner must enable files.content.read in Dropbox first.</p>
+          </form>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
@@ -70,7 +101,7 @@
       </select></div>
       <button>Find videos</button>
     </form>
-    <p class="muted">Checks metadata across the selected drives. Shows up to 100 results. No videos are downloaded. Large drives can take several minutes.</p>
+    <p class="muted">Checks metadata across the selected drives. Shows up to 100 results. The scan never downloads videos. Large drives can take several minutes.</p>
   </section>
   <section class="card" aria-labelledby="search-heading"><h2 id="search-heading">Find a file</h2>
     <form class="search" method="get" action="/">
@@ -89,11 +120,16 @@
   {% if truncated %}<p class="message warning">Results from {{ truncated|join(', ') }} were limited to five pages. Narrow your search.</p>{% endif %}
   {% if query %}
   <section class="card" aria-labelledby="results"><h2 id="results">Results <span class="muted">({{ rows|length }})</span></h2>
-    {% if rows %}<div class="table-wrap"><table>
-      <thead><tr><th>File</th><th>Source</th><th>Location</th><th>Modified</th><th>Bytes</th></tr></thead>
+    {% if rows %}
+    {% from "file_actions.html" import file_name, download with context %}
+    <div class="table-wrap"><table class="results">
+      <thead><tr><th>File</th><th>Source</th><th>Location</th><th>Modified</th><th>Bytes</th><th>Action</th></tr></thead>
       <tbody>{% for row in rows %}<tr>
-        <td>{% if row.url %}<a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
-        <td>{{ row.source }}</td><td class="path">{{ row.path }}</td><td>{{ row.modified }}</td><td>{{ row.size if row.size is not none else '—' }}</td>
+        <td>{{ file_name(row) }}</td>
+        <td>{{ row.source }}</td><td class="path">{{ row.path }}</td>
+        <td data-label="Modified">{{ row.modified[:10] or '—' }}</td>
+        <td data-label="Bytes">{{ "{:,}".format(row.size) if row.size is number else '—' }}</td>
+        <td class="action">{{ download(row) }}</td>
       </tr>{% endfor %}</tbody>
     </table></div>{% else %}<p class="muted">No matching files returned. Check connections or try a broader search.</p>{% endif %}
   </section>

@@ -3,6 +3,7 @@ import os
 import re
 from threading import Lock, Timer
 
+import media
 from discovery import GB, LABELS, Listing, best_matches
 from flask import Flask, Response, render_template, request
 
@@ -95,6 +96,10 @@ def connect(provider):
     params = {"client_id": CLIENTS[provider], "response_type": "code", "redirect_uri": REDIRECTS[provider], "state": state, "code_challenge": challenge, "code_challenge_method": "S256"}
     if provider == "dropbox":
         params["token_access_type"] = "online"
+        params["scope"] = "files.metadata.read"
+        if request.form.get("content") == "yes":
+            params["scope"] += " files.content.read"
+        session["oauth"] = dict(session["oauth"], scope=params["scope"])
     else:
         params["scope"] = "Files.Read User.Read"
         params["response_mode"] = "query"
@@ -115,7 +120,13 @@ def callback(provider):
         with urlopen(req, timeout=20) as response:
             token = json.load(response)
         clear_scan()
-        TOKENS[provider] = {"value": token["access_token"], "expires": time.time() + max(0, int(token.get("expires_in", 3600)) - 30)}
+        scopes = (token.get("scope", pending.get("scope")) or "").split()
+        TOKENS[provider] = {
+            "value": token["access_token"],
+            "expires": time.time() + max(0, int(token.get("expires_in", 3600)) - 30),
+            "content": provider == "onedrive" or "files.content.read" in scopes,
+            "links": media.ResultLinks(),
+        }
         session["notice"] = provider.title() + " connected for this session."
     except (HTTPError, URLError, ValueError, KeyError, OSError):
         session["notice"] = "Connection failed. Check app registration and try again."
@@ -137,7 +148,7 @@ def search_dropbox(query):
         for match in page.get("matches", []):
             item = match.get("metadata", {}).get("metadata", {})
             if item.get(".tag") == "file":
-                rows.append({"source": "Dropbox", "name": item.get("name", ""), "path": item.get("path_display", ""), "modified": item.get("server_modified", ""), "size": item.get("size"), "url": ""})
+                rows.append({"source": "Dropbox", "file_id": item.get("id"), "name": item.get("name", ""), "path": item.get("path_display", ""), "modified": item.get("server_modified") or "", "size": item.get("size"), "url": ""})
         if not page.get("has_more") or not page.get("cursor"):
             return rows, False
         if _ < 4:
@@ -154,7 +165,9 @@ def search_onedrive(query):
         for item in page.get("value", []):
             if "file" in item:
                 parent = item.get("parentReference", {}).get("path", "")
-                rows.append({"source": "OneDrive", "name": item.get("name", ""), "path": parent + "/" + item.get("name", ""), "modified": item.get("lastModifiedDateTime", ""), "size": item.get("size"), "url": item.get("webUrl", "")})
+                rows.append({"source": "OneDrive", "file_id": item.get("id"),
+                             "image": str((item.get("file") or {}).get("mimeType") or "").lower().startswith("image/"),
+                             "name": item.get("name", ""), "path": parent + "/" + item.get("name", ""), "modified": item.get("lastModifiedDateTime") or "", "size": item.get("size"), "url": item.get("webUrl", "")})
         url = page.get("@odata.nextLink", "")
         if not url:
             return rows, False
@@ -177,6 +190,7 @@ def index():
     source = request.args.get("source", "all")
     if source not in ("all", "dropbox", "onedrive"):
         source = "all"
+    connections = TOKENS.copy()
     errors, rows, truncated = [], [], []
     if len(query) > 200 or len(extension) > 20:
         errors.append("Search terms are too long.")
@@ -196,9 +210,70 @@ def index():
                 errors.append(provider.title() + " search failed. Check the connection and permissions, then reconnect.")
     if extension:
         rows = [r for r in rows if r["name"].casefold().endswith("." + extension)]
-    sanitize_links(rows)
+    prepare_results(rows, connections)
     rows.sort(key=lambda r: (r["name"].casefold(), r["source"], r["path"]))
     return render_template("index.html", query=query, extension=extension, source=source, rows=rows, errors=errors, truncated=truncated, clients=CLIENTS, connected={p: connected(p) for p in CLIENTS}, notice=session.pop("notice", ""))
+
+
+@app.context_processor
+def file_permissions():
+    return {"dropbox_content": TOKENS.get("dropbox", {}).get("content", False)}
+
+
+def prepare_results(rows, connections):
+    sanitize_links(rows)
+    for provider, label in LABELS.items():
+        entry = connections.get(provider)
+        if not entry or TOKENS.get(provider) is not entry or not connected(provider):
+            continue
+        if provider == "dropbox" and not entry.get("content"):
+            continue
+        links = entry.setdefault("links", media.ResultLinks())
+        links.add((r for r in rows if r["source"] == label), session["csrf"])
+
+
+def result_file(handle, preview):
+    owner = session.get("csrf")
+    if (owner and request.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
+            and "prefetch" not in request.headers.get("Sec-Purpose", "")
+            and "prefetch" not in request.headers.get("Purpose", "")):
+        for provider, entry in TOKENS.copy().items():
+            links = entry.get("links")
+            if links and entry["expires"] > time.time():
+                key = links.resolve(handle, owner, preview)
+                if key:
+                    return provider, entry, key
+    return None
+
+
+@app.get("/thumbnail/<handle>")
+def thumbnail(handle):
+    result = result_file(handle, True)
+    if result:
+        provider, entry, key = result
+        try:
+            data, mime = media.thumbnail(provider, entry["value"], key, build_opener(NoRedirects))
+            if TOKENS.get(provider) is entry and connected(provider):
+                return Response(data, mimetype=mime)
+        except media.MEDIA_ERRORS:
+            pass  # A missing or unsupported preview must not break the row.
+    return Response(status=404)
+
+
+@app.get("/download/<handle>")
+def download(handle):
+    result = result_file(handle, False)
+    if not result:
+        return "This result expired. Reconnect if needed and search again.", 410
+    provider, entry, key = result
+    try:
+        link = media.download_url(provider, entry["value"], key, build_opener(NoRedirects), api_json)
+        if TOKENS.get(provider) is entry and connected(provider):
+            # Empty body: never interpolate a short-lived signed URL into HTML.
+            return Response(status=302, headers={"Location": link})
+    except media.MEDIA_ERRORS:
+        pass
+    return "Download unavailable. Check file access, reconnect and search again.", 502
 
 
 def sanitize_links(rows):
@@ -266,6 +341,7 @@ def video_results():
             or (continuation is not None and continuation != scan["id"])):
         return "Search expired. Start another search.", 409
 
+    connections = TOKENS.copy()
     for listing in scan["listings"]:
         provider = listing.provider
         if not connected(provider):
@@ -282,7 +358,7 @@ def video_results():
     if active_scan is not scan:
         return "Connections changed. Start another search.", 409
     rows, count = best_matches(scan["listings"])
-    sanitize_links(rows)
+    prepare_results(rows, connections)
     more = any(item.status == "Searching" for item in scan["listings"])
     if not more:
         clear_scan()
