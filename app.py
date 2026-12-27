@@ -34,8 +34,8 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 TOKENS = {}
 CLIENTS = {"dropbox": os.getenv("DROPBOX_CLIENT_ID", ""), "onedrive": os.getenv("ONEDRIVE_CLIENT_ID", "")}
 REDIRECTS = {p: f"{BASE_URL}/callback/{p}" for p in CLIENTS}
-AUTH_URLS = {"dropbox": "https://www.dropbox.com/oauth2/authorize", "onedrive": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"}
-TOKEN_URLS = {"dropbox": "https://api.dropboxapi.com/oauth2/token", "onedrive": "https://login.microsoftonline.com/common/oauth2/v2.0/token"}
+AUTH_URLS = {"dropbox": "https://www.dropbox.com/oauth2/authorize", "onedrive": "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"}
+TOKEN_URLS = {"dropbox": "https://api.dropboxapi.com/oauth2/token", "onedrive": "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"}
 
 @app.before_request
 def access_guard():
