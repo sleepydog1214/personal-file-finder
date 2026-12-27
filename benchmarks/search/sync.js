@@ -119,7 +119,9 @@ export async function commitPage(db, ticket, page, now = Date.now()) {
   const source = sourceKey(ticket);
   return db.transaction(async tx => {
     const {rebuilding, continuations} = await check(tx, ticket, now);
-    if (more && (cursor === ticket.cursor || continuations.includes(cursor))) {
+    const seen = [...continuations];
+    if (ticket.cursor !== null && !seen.includes(ticket.cursor)) seen.push(ticket.cursor);
+    if (more && (cursor === ticket.cursor || seen.includes(cursor))) {
       throw Error('non-advancing checkpoint');
     }
     await tx.query(`INSERT INTO pending(source,event)
@@ -129,7 +131,7 @@ export async function commitPage(db, ticket, page, now = Date.now()) {
     await tx.query(`UPDATE inventories SET phase=$2, cursor_value=$3, rebuilding=$4,
       lease=NULL, deadline=NULL, retry_at=NULL, continuations=$5
       WHERE source=$1`, [source, more ? 'paging' : 'complete',
-      cursor, more && rebuilding, more ? [...continuations, cursor] : []]);
+      cursor, more && rebuilding, more ? [...seen, cursor] : []]);
     return {complete: !more, changed};
   });
 }
