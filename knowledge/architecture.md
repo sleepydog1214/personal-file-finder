@@ -48,7 +48,7 @@ reject API redirects, and never log raw provider errors. Keyword GET requests
 and OAuth callbacks may put sensitive data in upstream request logs. Audit
 logging before beta. Never turn on Flask debug mode on Render.
 
-## File actions · candidate
+## File actions · alpha
 
 Both searches use the provider file ID, never a client-supplied path or URL.
 The single-worker registry holds at most 2,048 random references per grant in
@@ -73,3 +73,10 @@ No live drive checks or owner grant changes during development.
 * [Dropbox folder enumeration](https://www.dropbox.com/developers/documentation/http/documentation#files-list_folder)
 * [OneDrive delta, ID tracking and pagination](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0)
 * [Drive item metadata](https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0)
+
+## S0: offline only
+
+[Retrieval experiment](../benchmarks/search/README.md): standalone Node runner
+with disposable PostgreSQL/pgvector, synthetic rows and mocked annotations.
+No import from Flask, runtime migration, live grants or query telemetry.
+The fixture's monotone revision numbers are not cloud version semantics.
