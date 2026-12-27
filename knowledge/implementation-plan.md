@@ -21,6 +21,11 @@ honest per-provider coverage. Verify both live providers before beta.
 
 ## Beta: repeated searches on large drives
 
+**Proposed extension:** [Private file catalog and AI search](ai-search.md).
+This is a design, not a change to the alpha access policy. It recommends
+Postgres for persistent descriptions and resumable work, subject to the
+benchmarks and owner approvals below. Start with synthetic data only.
+
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold
 starts, size or repeat latency justify persistence, get approval for retention
