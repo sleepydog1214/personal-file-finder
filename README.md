@@ -2,6 +2,26 @@
 
 A single-user Flask app to search Dropbox and OneDrive together. Search by keyword and optionally filter by extension (for example, `mp4`). Results show the provider, path, modified time and size. OneDrive results can link to the provider; Dropbox results show the path.
 
+## Find a video without a filename (alpha)
+
+Use **Find a video by size**, enter an approximate size per file (5 GB for
+example), optionally suggest a format, and choose a drive or both. Leave the
+format blank if unsure. Suggested MP4 does not rule out AVI. There is no file
+count filter. Sizes are decimal GB, not GiB. Modified date is not recording date.
+
+The finder lists metadata recursively in the selected drives, not video content.
+It temporarily holds video candidates and OneDrive folder information in the
+server process. The closest 100 recognized videos with known sizes are displayed.
+A scan stops at 100,000 entries per provider and marks incomplete coverage.
+Large drives may take minutes. Pause after the current page, resume in the same
+tab, or use Continue search without JavaScript. A new scan replaces the previous
+one. Abandoned scans expire after 15 minutes of inactivity. A restart, connection
+change or disconnect also ends the scan. No disk index or background worker is needed.
+
+For exact keyword search, the extension remains a strict filter. Its five-page
+limit applies only to that search. Keywords are sent to the chosen providers
+and may appear in browser history and HTTP access logs.
+
 ## Setup
 
 Requires Python 3.9 or newer.
@@ -22,9 +42,9 @@ Create your own provider app registrations and supply their public client IDs. N
 
 ### OneDrive
 
-1. In Microsoft Entra app registrations, create an app supporting the account types you use.
+1. In Microsoft Entra app registrations, create an app supporting personal Microsoft accounts. This build uses the consumers endpoint.
 2. Under Authentication, add a Mobile and desktop applications platform with `http://127.0.0.1:5000/callback/onedrive` as a redirect URI. Allow public-client flows if required.
-3. Add delegated Microsoft Graph permissions `Files.Read` and `User.Read`; organizational accounts may need administrator consent.
+3. Add delegated Microsoft Graph permissions `Files.Read` and `User.Read`.
 4. Copy the Application (client) ID and set `ONEDRIVE_CLIENT_ID` to it.
 
 Set either or both IDs in the shell, then start the app:
@@ -41,7 +61,12 @@ Open http://127.0.0.1:5000 and use each Connect button. Review the provider's co
 
 By default, the app binds to localhost and is intended for one local user, not network deployment. Search terms are sent to connected providers. Dropbox searches filenames; OneDrive uses Microsoft Graph search, which may also match indexed content. Provider indexing and account permissions affect results; OneDrive searches the signed-in user's drive, not every shared drive. Results are capped at five pages per provider; narrow the query if a limit is reported.
 
-Short-lived access tokens remain in process memory only and are lost on restart or expiry. Disconnect removes the local token but does not revoke the provider's OAuth grant; revoke it in the provider's account settings if desired. Reconnect when a session expires. No files or search index are stored by this app.
+Short-lived access tokens remain in process memory only and are lost on restart or expiry. Disconnect removes the local token but does not revoke the provider's OAuth grant; revoke it in the provider's account settings if desired. Reconnect when a session expires. No files or search index are written to disk by this app.
+
+## Project handoff
+
+Read [the project guide](knowledge/README.md) and [agent instructions](AGENTS.md)
+before each change. Run `mkdir -p scratch` for local temporary work; it is ignored.
 
 ## Tests
 

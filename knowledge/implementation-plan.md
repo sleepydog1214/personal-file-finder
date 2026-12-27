@@ -1,0 +1,42 @@
+# Implementation plan
+
+## Alpha: find without a name
+
+1. Establish the hosted baseline and a repeatable offline suite. Keep exact
+   keyword search; add a separate metadata scan that does not depend on either
+   provider indexing a guessed filename.
+2. First slice: rank likely videos by distance from a remembered size. An
+   extension is a hint, never a veto. Return each part independently with its
+   source and path. Make disconnections, caps and unfinished listings explicit.
+3. Exercise real consent, pagination, cancellation, throttling and restart on
+   both providers. Measure page counts, elapsed time and peak memory using
+   synthetic drives first. Keep only aggregate measurements.
+4. Extend the same ranking model to other file types, approximate dates, folder
+   hints and optional duration when supplied by the provider. Unknown duration
+   must not disqualify an otherwise strong candidate. Do not download videos.
+
+**Exit:** recover all three planted AVI clips in the first ten results using
+only a 5 GB target and an incorrect MP4 hint, with working locations and
+honest per-provider coverage. Verify both live providers before beta.
+
+## Beta: repeated searches on large drives
+
+Benchmark 10k and 100k synthetic items; target under two seconds for repeat
+queries after indexing. First try a bounded in-memory metadata catalog. If cold
+starts, size or repeat latency justify persistence, get approval for retention
+and any cost first. Prototype SQLite locally; do not rely on the application
+filesystem for durability. For hosted persistence evaluate Postgres, accounting
+for backups and deletion. Key by account/provider/item ID, track parent, filename,
+size, timestamps, optional duration and sync checkpoint. Apply changes and
+checkpoint atomically. Test invalid cursors, rename, deletion, disconnect,
+purge and complete rebuild. Never store file bytes or tokens in the index.
+
+**Exit:** measured load and relevance targets, safe partial failures, mobile
+and keyboard checks, account isolation and tested data removal (if applicable).
+
+## Production: reliable personal service
+
+Require repeatable builds and CI, reviewed authentication and query-log privacy,
+a rehearsed rollback and provider outage recovery. Run the release checklist
+against the exact commit. Promote only after owner sign-off. Multi-user hosting,
+content analysis and write permissions are outside the current product.

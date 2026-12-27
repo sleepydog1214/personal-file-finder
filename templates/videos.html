@@ -1,0 +1,34 @@
+<section class="card" id="video-results" aria-labelledby="video-heading" tabindex="-1">
+  <h2 id="video-heading">Videos near {{ scan.gb }} GB{% if scan.preferred %} · {{ scan.preferred|upper }} preferred{% endif %}</h2>
+  <div role="status">
+    {% for listing in scan.listings %}
+    <p class="message{% if listing.status not in ('Searching', 'Complete') %} warning{% endif %}">
+      <strong>{{ labels[listing.provider] }}</strong> · {{ listing.status }} · {{ "{:,}".format(listing.checked) }} entries checked
+    </p>
+    {% endfor %}
+  </div>
+  {% if more %}
+  <form method="post" action="{{ url_for('videos') }}#video-results" id="continue-scan">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input type="hidden" name="scan" value="{{ scan.id }}">
+    <button>Continue search</button>
+  </form>
+  {% endif %}
+  {% if rows %}
+    <p>Showing {{ rows|length }} of {{ count }} candidates{% if more %} so far{% endif %}. Closest sizes first, with a small preference for the suggested format.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Video</th><th>Size</th><th>Location</th><th>Modified</th></tr></thead>
+      <tbody>{% for row in rows %}<tr>
+        <td class="path">{% if row.url %}<a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.name }}</a>{% else %}<strong>{{ row.name }}</strong>{% endif %}
+        {% if row.preferred %}<br>Format matches{% endif %}</td>
+        <td title="{{ row.size }} bytes">{{ '%.2f'|format(row.size / 1000000000) }}&nbsp;GB<br>
+          <small>{% if not row.distance %}Exact size{% elif row.distance < 5000000 %}Within 5 MB{% else %}{{ '%.2f'|format(row.distance / 1000000000) }}&nbsp;GB {{ 'over' if row.size > scan.target else 'under' }}{% endif %}</small></td>
+        <td class="path"><strong>{{ row.source }}</strong><br>{{ row.path }}</td>
+        <td>{{ row.modified[:10] or '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% elif more %}<p>No candidates yet. More folders remain to be checked.</p>
+  {% elif scan.listings|rejectattr('status','equalto','Complete')|list %}<p>Search incomplete. Check connections and start again.</p>
+  {% else %}<p>No recognized videos with a known size were found in the selected drives.</p>{% endif %}
+  <p><a href="{{ url_for('index') }}">Back to search</a></p>
+</section>

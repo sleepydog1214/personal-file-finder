@@ -1,0 +1,32 @@
+# Release list and operator checklist
+
+| Version | Status | Evidence |
+| --- | --- | --- |
+| 0.1.0-alpha (baseline label, not a Git tag) | Live at takeover | Render reported the `02907a9` (personal OneDrive endpoint fix) live on render-hosting. Existing eight offline tests passed. Cloud login and file coverage not independently verified. |
+| 0.2.0-alpha | Review branch, not deployed | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
+| 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
+| 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
+
+Last verified Render baseline: [personal account endpoint fix](https://github.com/sleepydog1214/personal-file-finder/commit/02907a900067679095e0b89df33f412fcfd850e5).
+Before relying on it, resolve the SHA from GitHub and Render again.
+
+**Deployment trap:** GitHub defaults to master, but Render tracks render-hosting
+with automatic deployment enabled at takeover. Always recheck the branch, build,
+worker count and live commit before merging. Do not change the default branch or
+merge the default branch over hosted safeguards. Use a separate branch and
+target render-hosting in the PR. Local Git history may lag GitHub; fetch and
+compare before working. Never push the checkout blindly.
+
+1. Test the exact candidate, review the full PR diff for secrets, private paths,
+   scope changes and unintended files. Record the current live commit for rollback.
+2. Ensure the hosted origin, single worker, authentication, callback registrations
+   and no-store controls still hold. Follow the gates in tests.md. Do not use
+   production as an unattended test fixture.
+3. Merge only when ready for an automatic release. Verify Render reports the
+   intended SHA live. Confirm an unauthenticated request receives 401; verify
+   both searches, progress and disconnect with the owner. Expect reauthorization
+   after process replacement. Record date, SHA, smoke results and limitations.
+4. For a regression, pause promotion, restore the last known-good Render deploy,
+   and revert the offending commit in GitHub to prevent redeployment. Verify
+   authentication and search again. Never roll back to an unguarded public build.
+   No schema rollback is required for this alpha.
