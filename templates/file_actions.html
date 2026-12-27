@@ -1,0 +1,21 @@
+{% macro file_name(row) -%}
+  <div class="file">
+    {% if row.image and row.handle %}
+      <span class="preview" aria-hidden="true">
+        <span>{{ row.name.rpartition('.')[2][:5]|upper if '.' in row.name else 'Image' }}</span>
+        <img src="{{ url_for('thumbnail', handle=row.handle) }}" alt="" width="72" height="72" loading="lazy" decoding="async">
+      </span>
+    {% endif %}
+    <div>{% if row.url %}<a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.name }}</a>{% else %}<strong>{{ row.name }}</strong>{% endif %}
+    {% if row.preferred %}<br><small>Format matches</small>{% endif %}</div>
+  </div>
+{%- endmacro %}
+
+{% macro download(row) -%}
+  {% if row.handle %}
+    <a class="download" href="{{ url_for('download', handle=row.handle) }}"
+       rel="noopener noreferrer" aria-label="Download {{ row.name }} from {{ row.source }}">Download</a>
+  {% else %}
+    <small class="muted">{{ 'Metadata only' if row.source == 'Dropbox' and not dropbox_content else 'Unavailable' }}</small>
+  {% endif %}
+{%- endmacro %}

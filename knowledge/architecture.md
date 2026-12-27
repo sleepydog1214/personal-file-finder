@@ -48,6 +48,26 @@ reject API redirects, and never log raw provider errors. Keyword GET requests
 and OAuth callbacks may put sensitive data in upstream request logs. Audit
 logging before beta. Never turn on Flask debug mode on Render.
 
+## File actions · candidate
+
+Both searches use the provider file ID, never a client-supplied path or URL.
+The single-worker registry holds at most 2,048 random references per grant in
+RAM. Each maps to browser session, stable ID, image flag and monotonic deadline.
+Refuse access after 15 minutes (earlier on eviction or token expiry); purge on
+lookup/insertion, reconnect, disconnect or exit. Recheck the grant after I/O.
+Provider tokens never leave the backend. Expired rows may still be visible.
+
+Only lazy image requests use Dropbox get_thumbnail_v2 or Graph small thumbnails.
+Bound the response to 256 KiB and accept only JPEG/PNG signatures. Do not
+retrieve originals for previews. Do not follow API redirects with credentials.
+Validate Graph's HTTPS 302 and fetch the preview without a bearer or further
+redirects. For downloads, obtain a new Dropbox temporary link or Graph content
+Location on click only. Redirect the browser to approved provider hosts. Never
+cache, persist or log signed links. They may remain usable after disconnect
+until provider expiry. No changes to cloud files, persistent index or workers.
+Dropbox file reads require an additional explicit consent choice (README).
+No live drive checks or owner grant changes during development.
+
 ## References for maintainers
 
 * [Dropbox folder enumeration](https://www.dropbox.com/developers/documentation/http/documentation#files-list_folder)

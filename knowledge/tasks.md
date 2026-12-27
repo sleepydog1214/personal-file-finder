@@ -5,12 +5,9 @@ Check off only verified work and move shipped changes into the release ledger.
 
 ## Handoff
 
-The alpha review branch is `alpha-video-discovery`. GitHub repository access
-has been verified. Render tracks `render-hosting`, not the default branch.
-The original local checkout has uncommitted edits on the deployment branch and
-lags GitHub by the OneDrive endpoint fix. Never push it directly or discard
-unrelated edits. Continue in a clean checkout of the alpha branch, rechecking
-the remote tip and Render before release. Do not merge until the gates pass.
+PR #2 was manually deployed to Render. Recheck both the branch and live SHA
+before the next release. Start from a clean copy of the remote
+tip, not the original dirty deployment checkout. Preserve unrelated local edits.
 
 ## Alpha · now
 
@@ -19,8 +16,12 @@ the remote tip and Render before release. Do not merge until the gates pass.
 - [x] A03 Cover a wrong format and count, pagination, partial coverage and expiry offline.
 - [x] A03a Reproduce PR #2's stale OneDrive videos and verify the existing folder
   deletion fix with synthetic paging, moves and missing-parent regression tests.
-- [ ] A04 **Next:** run the browser checklist with synthetic multipage responses.
-  Confirm pauses, stale tabs, paths arriving late and partial errors on narrow screens.
+- [x] A03b Add lazy image previews, file and video downloads, metadata-only
+  Dropbox fallback, bounded result handles and synthetic regression tests.
+- [ ] A03c With owner consent, verify one expendable image and non-image per
+  provider, missing previews, reconnect, download names and bytes in private.
+- [ ] A04 **Next:** finish synthetic browser checks (see tests.md).
+  Check manual paging without JS, stale tabs, late paths and partial errors on narrow screens.
 - [ ] A05 Test the release candidate with the owner's existing grants on a private
   environment. Verify real provider payloads and consent, especially OneDrive
   Personal, Graph path reconstruction, and Dropbox list permissions. Record only

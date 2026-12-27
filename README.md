@@ -2,6 +2,26 @@
 
 A single-user Flask app to search Dropbox and OneDrive together. Search by keyword and optionally filter by extension (for example, `mp4`). Results show the provider, path, modified time and size. OneDrive results can link to the provider; Dropbox results show the path.
 
+## Thumbnails and downloads
+
+Look for a thumbnail beside each supported image in **Find a file**. The browser
+loads previews as you scroll. If the provider cannot generate a preview, the
+file type is shown instead. Previews use provider thumbnails, never originals.
+
+Select **Download** on a file or video result, including while a scan is paused.
+Your browser gets the original directly from the provider, not through Render.
+The provider and browser control whether a file is saved or opens in a viewer.
+Treat the temporary destination like a private link. Don't share it. If a result
+expires, reconnect if needed and repeat the search. Some access policies and
+file types can prevent download. Nothing is moved, uploaded or deleted.
+
+OneDrive uses the existing read permission. For Dropbox, **Connect Dropbox**
+keeps metadata-only search. To also show previews and download files, enable
+`files.content.read` alongside `files.metadata.read` in the Dropbox App Console
+under **Permissions**, apply, then select **Connect with previews and downloads**
+(or **Enable previews and downloads**) and review Dropbox's consent prompt.
+Search again after reconnecting. No write permissions are needed.
+
 ## Find a video without a filename (alpha)
 
 Use **Find a video by size**, enter an approximate size per file (5 GB for
@@ -36,7 +56,7 @@ Create your own provider app registrations and supply their public client IDs. N
 ### Dropbox
 
 1. In the Dropbox App Console, create a scoped-access app with Full Dropbox access.
-2. Enable the `files.metadata.read` permission and apply the change.
+2. Enable `files.metadata.read` and apply the change. For optional image previews and downloads, see [Thumbnails and downloads](#thumbnails-and-downloads).
 3. Add `http://127.0.0.1:5000/callback/dropbox` as an OAuth 2 redirect URI.
 4. Copy the App key and set `DROPBOX_CLIENT_ID` to it.
 
