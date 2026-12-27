@@ -305,7 +305,7 @@ content access, background tokens, external models, spending or a release.
 ### S1 offline inventory handoff
 
 [Fixture contract](../benchmarks/search/INVENTORY.md) · [evidence](tests.md#s1-offline-inventory).
-This completes B05, not the entire S1 pilot. Next: B06 bounded inventory and
-resource tests, followed by a synthetic coverage/results UI and action adapter.
+B05 and [B06](tests.md#b06-incremental-inventory) cover offline sync, not the
+entire S1 pilot. Next: B07 synthetic coverage/results UI and action adapter.
 Actual authorization, folder scope, log and privacy review, retention, budget
 and release gates remain closed. Do not wire disposable schemas to the service.

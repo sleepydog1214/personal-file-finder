@@ -44,10 +44,15 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   comparison, restart/replay controls and local scale smoke. See [evidence](tests.md#s0-offline-search).
 - [x] B05 S1 fixture inventory: opaque checkpoints, source identity, recovery,
   moves, tombstones, search visibility, late annotations and purge. [Evidence](tests.md#s1-offline-inventory).
-- [ ] B06 S1 continuation, offline: compare bounded incremental changes with the
+- [x] B06 S1 continuation, offline: compare bounded incremental changes with the
   [oracle](../benchmarks/search/INVENTORY.md) on seeded moves, rename storms,
   uncertain parents and exclusions. Measure memory, ingest and filtered search
-  at 10k/100k. Continue to require B02 approval before any hosted data.
+  at 10k/100k. [Results](tests.md#b06-incremental-inventory). No hosting approval.
+- [ ] B07 Next offline search slice: fixture-only coverage and results screen.
+  Show partial, updating, stale and unavailable sources separately from zero
+  hits. Explain a match and its location; verify a mock open/download action
+  rechecks grant, visibility and revision. Test keyboard, phone and purge.
+  No real file URLs, cloud requests or app route. Keep B02 closed.
 
 ## Production
 

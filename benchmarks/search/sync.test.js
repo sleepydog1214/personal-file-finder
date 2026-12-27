@@ -1,9 +1,16 @@
-import {test} from 'node:test';
+import {test as run} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, rm} from 'node:fs/promises';
 import {openCatalog, search} from './catalog.js';
 import {delta, sourceKey} from './providers.js';
-import {connect, disconnect, claim, reset, defer, commitPage, find, annotate} from './sync.js';
+import {connect as register, disconnect, claim, reset, defer, commitPage, find, annotate} from './sync.js';
+
+// Run the same behavioral contract against both reconcilers.
+function test(name, body) {
+  for (const runner of ['oracle', 'incremental']) {
+    run(runner + ': ' + name, t => body(t, (db, identity) => register(db, identity, {runner}), runner));
+  }
+}
 
 const drop = {provider: 'dropbox', account: 'alpha', drive: 'space'};
 const graph = {provider: 'onedrive', account: 'alpha', drive: 'drive'};
@@ -41,7 +48,7 @@ async function names(db, handle, term, mode = 'hybrid') {
   return (await find(db, [handle], term, mode)).rows.map(r => r.name).sort();
 }
 
-test('Dropbox: keep terminal cursors, apply path events in order and respect folder boundaries', async t => {
+test('Dropbox: keep terminal cursors, apply path events in order and respect folder boundaries', async (t, connect) => {
   const db = await fixture(t);
   const d = await connect(db, drop);
   const initial = await claim(db, d);
@@ -76,7 +83,7 @@ test('Dropbox: keep terminal cursors, apply path events in order and respect fol
   assert.deepEqual((await indexed(db, d)).map(r => r.remote_id), ['3', '8']);
 });
 
-test('OneDrive: late parent, folder rename, repeated IDs and move out of deleted subtree', async t => {
+test('OneDrive: late parent, folder rename, repeated IDs and move out of deleted subtree', async (t, connect) => {
   const db = await fixture(t);
   const g = await connect(db, graph);
   await send(db, g, ms('b', [child('x', 'bird.jpg', 'sub'), child('y', 'gone.jpg', 'sub')], true));
@@ -101,7 +108,7 @@ test('OneDrive: late parent, folder rename, repeated IDs and move out of deleted
   assert.deepEqual(await indexed(db, g), []);
 });
 
-test('new content removes old evidence; late work cannot revive it after edit or delete', async t => {
+test('new content removes old evidence; late work cannot revive it after edit or delete', async (t, connect) => {
   const db = await fixture(t);
   const g = await connect(db, graph);
   const item = child('x', 'scan.pdf');
@@ -123,7 +130,7 @@ test('new content removes old evidence; late work cannot revive it after edit or
   assert.deepEqual(await names(db, g, 'fruit'), []);
 });
 
-test('resume committed cursor after restart; a failed final transaction cannot skip a deletion', async t => {
+test('resume committed cursor after restart; a failed final transaction cannot skip a deletion', async (t, connect, runner) => {
   await mkdir('../../scratch', {recursive: true});
   const dir = await mkdtemp('../../scratch/inventory-');
   let db = await openCatalog(dir);
@@ -148,7 +155,8 @@ test('resume committed cursor after restart; a failed final transaction cannot s
     CHECK (cursor_value IS DISTINCT FROM 'opaque-1')`);
   await assert.rejects(commitPage(db, resumed, last), /stop_before_commit/);
   assert.deepEqual((await indexed(db, d)).map(r => r.name), ['old.jpg']);
-  assert.equal((await db.query('SELECT * FROM pending')).rows.length, 1);
+  const staged = runner === 'oracle' ? 'pending' : 'working WHERE dirty';
+  assert.equal((await db.query('SELECT * FROM ' + staged)).rows.length, 1);
   assert.deepEqual(await names(db, d, 'old'), []);
   await db.exec('ALTER TABLE inventories DROP CONSTRAINT stop_before_commit');
   assert.equal((await commitPage(db, resumed, last)).changed, 1);
@@ -159,7 +167,7 @@ test('resume committed cursor after restart; a failed final transaction cannot s
   assert.equal((await commitPage(db, after, dbx('opaque-0', last.entries))).changed, 0);
 });
 
-test('reset during paging discards staged changes and hides old results until the rebuild is complete', async t => {
+test('reset during paging discards staged changes and hides old results until the rebuild is complete', async (t, connect) => {
   const db = await fixture(t);
   for (const [identity, page, item] of [
     [drop, dbx, id => file(id, '/' + id + '.jpg')],
@@ -186,7 +194,7 @@ test('reset during paging discards staged changes and hides old results until th
   }
 });
 
-test('two accounts, a second namespace and an independent provider; grant purge fences stale requests', async t => {
+test('two accounts, a second namespace and an independent provider; grant purge fences stale requests', async (t, connect) => {
   const db = await fixture(t);
   const d = await connect(db, drop);
   const other = await connect(db, {...drop, account: 'beta'});
@@ -211,7 +219,7 @@ test('two accounts, a second namespace and an independent provider; grant purge 
   assert.ok(!JSON.stringify(unfinished).includes(d.account));
   const late = await claim(db, d);
   await disconnect(db, d);
-  for (const table of ['files', 'pending', 'nodes', 'inventories', 'checkpoints']) {
+  for (const table of ['files', 'pending', 'working', 'seen_pages', 'nodes', 'inventories', 'checkpoints']) {
     assert.equal((await db.query('SELECT 1 FROM ' + table + ' WHERE source=$1', [sourceKey(d)])).rows.length, 0);
   }
   const renewed = await connect(db, drop);
@@ -225,7 +233,7 @@ test('two accounts, a second namespace and an independent provider; grant purge 
   assert.equal((await find(db, [other, ns, g, renewed], 'star')).rows.length, 4);
 });
 
-test('leases, retry delay and duplicate tickets never advance a different checkpoint', async t => {
+test('leases, retry delay and duplicate tickets never advance a different checkpoint', async (t, connect) => {
   const db = await fixture(t);
   const d = await connect(db, drop);
   const ticket = await claim(db, d, 0);
@@ -250,7 +258,7 @@ test('leases, retry delay and duplicate tickets never advance a different checkp
   await assert.rejects(commitPage(db, again, dbx('late'), 67_005), /stale page/);
 });
 
-test('reject malformed continuations and incomplete trees without advancing the page', async t => {
+test('reject malformed continuations and incomplete trees without advancing the page', async (t, connect) => {
   const db = await fixture(t);
   const g = await connect(db, graph);
   const ticket = await claim(db, g);
@@ -283,7 +291,7 @@ test('reject malformed continuations and incomplete trees without advancing the 
   await commitPage(db, second, dbx('done'));
 });
 
-test('rename changes search text, reusing a path with a different ID never inherits annotations', async t => {
+test('rename changes search text, reusing a path with a different ID never inherits annotations', async (t, connect) => {
   const db = await fixture(t);
   const d = await connect(db, drop);
   await send(db, d, dbx('a', [file('1', '/north.jpg')]));
@@ -301,7 +309,7 @@ test('rename changes search text, reusing a path with a different ID never inher
   assert.equal((await send(db, d, dbx('d', [file('2', '/south.jpg', 'r0')]))).changed, 1);
 });
 
-test('Dropbox folder-only move updates descendants without touching a similarly named sibling', async t => {
+test('Dropbox folder-only move updates descendants without touching a similarly named sibling', async (t, connect) => {
   const db = await fixture(t);
   const d = await connect(db, drop);
   await send(db, d, dbx('a', [folder('u', '/spring'), file('1', '/spring/sub/tree.jpg'),
@@ -318,7 +326,7 @@ test('Dropbox folder-only move updates descendants without touching a similarly 
   assert.equal((await indexed(db, d))[0].revision, first.revision);
 });
 
-test('source filters precede both top-100 cutoffs, not just the final display limit', async t => {
+test('source filters precede both top-100 cutoffs, not just the final display limit', async (t, connect) => {
   const db = await fixture(t);
   const first = await connect(db, drop);
   const allowed = await connect(db, graph);
@@ -333,4 +341,83 @@ test('source filters precede both top-100 cutoffs, not just the final display li
   assert.deepEqual(await names(db, allowed, 'fruit'), ['fruit.jpg']);
   assert.deepEqual(await names(db, allowed, 'apples'), ['fruit.jpg']);
   assert.deepEqual(await names(db, first, 'apples'), Array(5).fill('fruit.jpg'));
+});
+
+async function snapshot(db, handle) {
+  return (await db.query(`SELECT n.entry, f.name, f.metadata, f.terms, f.description, f.embedding
+    FROM nodes n LEFT JOIN files f USING(source, remote_id)
+    WHERE n.source=$1 ORDER BY n.remote_id`, [sourceKey(handle)])).rows;
+}
+
+for (const identity of [drop, graph]) {
+  run(identity.provider + ': seeded cross-page moves, rename storm and exclusion boundaries', async t => {
+    const db = await fixture(t);
+    const handles = await Promise.all(['oracle', 'incremental'].map(runner =>
+      register(db, {...identity, account: runner}, {runner, exclusions: ['/private']})));
+    const isDrop = identity === drop;
+    const page = isDrop ? dbx : ms;
+    const directory = path => isDrop ? folder('dir', '/' + path) : dir('dir', path);
+    const item = (i, path, name) => isDrop ? file('f' + i, '/' + path + '/' + name)
+      : child('f' + i, name, 'dir');
+    let token = 0;
+    async function both(entries, more = false) {
+      const input = page('p' + ++token, entries, more);
+      const [a,b] = await Promise.all(handles.map(h => send(db,h,input)));
+      assert.deepEqual(b, a);
+      if (!more) assert.deepEqual(await snapshot(db, handles[1]), await snapshot(db, handles[0]));
+      else for (const h of handles) assert.deepEqual(await names(db,h,'fruit'), []);
+      return a.changed;
+    }
+    for (let i = 0; i < 3; i++) {
+      await both(Array.from({length: 200}, (_, j) => item(200*i+j, 'original', j+'-'+i+'.jpg')), true);
+    }
+    assert.equal(await both([...(isDrop ? [] : [root]), directory('original')]), 600);
+    const revisions = [];
+    for (const h of handles) {
+      const [first] = await indexed(db,h);
+      revisions.push(first.revision);
+      assert.ok(await annotate(db,h,'f0',first.revision,evidence));
+    }
+    let seed = 1214;
+    const seen = new Set();
+    for (let round = 0; round < 4; round++) {
+      const moves = Array.from({length: 180}, (_, j) => {
+        seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+        const i = seed % 600;
+        seen.add(i);
+        return item(i,'original','rename-' + round + '-' + j + '.jpg');
+      });
+      await both(moves, true);
+    }
+    assert.ok(seen.size > 300);
+    assert.equal(await both([directory('private2')]), 0);
+    for (const h of handles) assert.equal((await find(db,[h],'fruit')).rows.length, 1);
+    assert.equal(await both([directory('private')]), 0);
+    for (const h of handles) assert.equal((await indexed(db,h)).length, 0);
+    assert.equal(await both([directory('public')]), 600);
+    for (const [i,h] of handles.entries()) {
+      assert.equal(await annotate(db,h,'f0',revisions[i],evidence), false);
+      assert.deepEqual(await names(db,h,'fruit'), []);
+    }
+  });
+}
+
+run('Dropbox: preserve early destination children but moved children win collisions', async t => {
+  const db = await fixture(t);
+  for (const runner of ['oracle','incremental']) {
+    const h = await register(db, {...drop, account: runner}, {runner});
+    await send(db,h,dbx('seed',[folder('d','/old'), file('a','/old/a.jpg'), file('b','/old/b.jpg')]));
+    await send(db,h,dbx('step',[file('a','/new/a.jpg'),file('c','/new/b.jpg')],true));
+    await send(db,h,dbx('done',[folder('d','/new')]));
+    assert.deepEqual((await indexed(db,h)).map(r => r.remote_id), ['a','b']);
+  }
+});
+
+run('incremental: refuse an oversized page without skipping the checkpoint', async t => {
+  const db = await fixture(t);
+  const h = await register(db, graph, {runner:'incremental'});
+  const ticket = await claim(db,h);
+  await assert.rejects(commitPage(db,ticket,ms('large',Array(513).fill(root))), /oversize/);
+  await commitPage(db,ticket,ms('ok',[root]));
+  assert.deepEqual((await db.query('SELECT * FROM pending')).rows, []);
 });

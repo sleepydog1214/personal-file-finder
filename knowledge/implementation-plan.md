@@ -33,9 +33,11 @@ Postgres for persistent descriptions and resumable work, subject to the
 benchmarks and owner approvals below. [S0](tests.md#s0-offline-search) tested ranking and restart on synthetic data
 only. PGlite is the throwaway SQL test host, not a Flask or production dependency.
 [S1 fixture inventory](tests.md#s1-offline-inventory) now exercises synthetic
-provider changes with filtered retrieval. Its final reconciliation still
-materializes a whole source. B06 measures a bounded alternative before B02;
-the persistence gate remains closed.
+provider changes with filtered retrieval. [B06](tests.md#b06-incremental-inventory) compared a
+512-row worker with the whole-source reference. Keep the worker for further
+offline tests, not hosting: edits improved but first import and 100k process
+memory regressed. Next is B07 synthetic coverage, search results and mock
+actions. The persistence gate remains closed.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold

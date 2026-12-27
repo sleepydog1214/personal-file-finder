@@ -7,6 +7,7 @@ export async function openCatalog(directory) {
   try {
     await db.exec(readFileSync(new URL('./001.sql', import.meta.url), 'utf8'));
     await db.exec(readFileSync(new URL('./inventory.sql', import.meta.url), 'utf8'));
+    await db.exec(readFileSync(new URL('./incremental.sql', import.meta.url), 'utf8'));
     return db;
   } catch (error) {
     await db.close();
