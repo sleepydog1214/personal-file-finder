@@ -8,6 +8,12 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+**2026-12-27 (Central), B07:** GitHub confirmed PR #7 merged on the tracked
+branch. Render still reported PR #3 live at this read-only check. The new
+preview runs separately on loopback and is not a web release. No paid resource,
+service change, deployment, provider access or new permission. Stop the preview
+to discard the catalog; revert the offline changes to remove the tool.
+
 **2026-12-27 (Central), B06:** Verified PR #6 merged on the tracked branch;
 Render still reported PR #3 live. The bounded runner, measurements and handoff
 are offline only. No service settings, provider permissions, migration, hosted

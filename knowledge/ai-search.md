@@ -306,6 +306,8 @@ content access, background tokens, external models, spending or a release.
 
 [Fixture contract](../benchmarks/search/INVENTORY.md) · [evidence](tests.md#s1-offline-inventory).
 B05 and [B06](tests.md#b06-incremental-inventory) cover offline sync, not the
-entire S1 pilot. Next: B07 synthetic coverage/results UI and action adapter.
+entire S1 pilot. [B07](tests.md#b07-offline-results) connects fixture results to a
+local-only viewer. Actions simulate revalidation without returning a URL.
+Next: B08 synthetic coverage recovery, grant removal and full purge evidence.
 Actual authorization, folder scope, log and privacy review, retention, budget
 and release gates remain closed. Do not wire disposable schemas to the service.

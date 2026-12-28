@@ -170,7 +170,7 @@ export async function commitPage(db, ticket, page, now = Date.now()) {
 }
 
 // Coverage is explicit and independent. Never return checkpoint URLs or leases.
-export async function find(db, handles, query, mode = 'hybrid') {
+export async function find(db, handles, query, mode = 'hybrid', stale = new Set()) {
   return db.transaction(async tx => {
     const ready = [], coverage = [], locations = new Map();
     for (const [index, handle] of handles.entries()) {
@@ -178,8 +178,11 @@ export async function find(db, handles, query, mode = 'hybrid') {
       const {rows: [state]} = await tx.query(
         'SELECT phase FROM inventories WHERE source=$1 AND grant_id=$2 FOR SHARE',
         [source, handle.grant]);
-      coverage.push({provider: handle.provider, phase: state?.phase ?? 'disconnected'});
-      if (state?.phase === 'complete') {
+      // Optional fixture freshness policy. Withhold stale grants before ranking.
+      const phase = state?.phase === 'complete' && stale.has(handle.grant)
+        ? 'stale' : state?.phase ?? 'disconnected';
+      coverage.push({provider: handle.provider, phase});
+      if (phase === 'complete') {
         ready.push(handle.grant);
         locations.set(source, {provider: handle.provider, sourceIndex: index});
       }
@@ -190,8 +193,9 @@ export async function find(db, handles, query, mode = 'hybrid') {
     const rows = [];
     for (const {provider: source, ...hit} of results) {
       const {rows: [item]} = await tx.query(
-        "SELECT entry->>'path' AS path FROM nodes WHERE source=$1 AND remote_id=$2", [source, hit.id]);
-      rows.push({...hit, ...locations.get(source), path: item.path});
+        `SELECT entry->>'path' AS path, revision FROM nodes JOIN files USING(source, remote_id)
+          WHERE source=$1 AND remote_id=$2`, [source, hit.id]);
+      rows.push({...hit, ...locations.get(source), ...item});
     }
     return {coverage, rows};
   });

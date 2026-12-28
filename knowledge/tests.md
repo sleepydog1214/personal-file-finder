@@ -216,3 +216,29 @@ higher. Both met the 2 s repeat-query goal for a single selective mock query.
 This is not a dense vector benchmark. No provider throughput, long-running
 churn, private data, model, production Postgres, concurrent worker, UI or
 deployment test. Next: B07 with synthetic results and coverage only.
+
+## B07 offline results
+
+Based on merged PR #7. [Run the local preview](../benchmarks/search/README.md#b07-local-preview).
+35 offline Python tests, both browser script syntax checks, synthetic DOM
+paging, benchmark JS syntax and 36 Node tests passed (previous 30 plus six).
+Retrieval stayed at 0/30 metadata, 24/30 described, 27/30 hybrid. The preview
+uses a separate tiny catalog; do not treat its examples as evaluation queries.
+
+* Checked both sources, partial/empty/unavailable coverage, year conflicts,
+  location, metadata/text vs mock similarity, output escaping, bounded requests,
+  same-origin form restriction and no transfer or redirect. The stale flag is
+  simulated; interrupted, paging and purge use the inventory implementation.
+* Checked valid mock actions and rejection of unknown, expired, replayed or
+  replaced tickets, foreign sessions, renames, edits, exclusions, deletes,
+  hidden pages, reset, stale sources, disconnect and reconnect with repeated IDs.
+* Local in-app browser: Tab from search field to submit, keyboard activation
+  of the tax example, 2023 before 2022, mock download confirmation and stale
+  OneDrive leaving only the explicitly different year with a partial warning.
+  Rechecked that warning at 320 CSS px. At 320 and 390 px the tested pages
+  had no horizontal overflow and buttons measured at least 44 CSS px high.
+
+Synthetic evidence and a local browser only. No physical phone, screen reader,
+provider I/O, AI, real authorization, file transfer, service deployment or cost.
+No change to the alpha browser gate A04. B08 should test both drives unavailable
+and recovery through the viewer, not just the session and database contracts.

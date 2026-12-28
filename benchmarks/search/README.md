@@ -81,3 +81,32 @@ provider-shaped synthetic pages and inert cursors. Only S0 uses numeric
 checkpoints. No production credentials, browser routes or background workers.
 Remove this directory and the video control to drop the experiment; no app
 migration or rollback is needed.
+
+## B07 local preview
+
+After the locked install above, run `npm run preview` from `benchmarks/search`.
+Open the printed loopback address in **one tab**. Use sample text only. Ctrl+C
+stops the preview and discards the in-memory database. No Flask route, provider
+request, file transfer, credential, API key or model is involved. Do not expose
+the listener through a tunnel or put real listings or private queries into it.
+
+1. Try **Bowl of fruit**, **Flowers in a backyard** or **My tax return from
+   2023**. The top five preserve the existing ranking, including weaker
+   alternatives. The evidence is hand-written, not vision, OCR or tax analysis.
+   Try **Reel** for a name-only hit. Check drive, folder, evidence and year.
+2. Choose an out-of-date, updating, paused or disconnected OneDrive and apply.
+   The ready drive still contributes. The PDF from the other year is a lead,
+   not confirmation. Search for **xylophone** with one and then both ready.
+   No matches on a subset must not imply both sources were checked.
+3. Open or Download performs a simulated eligibility check only. No file, signed
+   redirect, attachment, preview bytes or original is generated. Try an old
+   form after another search. A failed check refreshes the results.
+4. Run `npm test` for the two-source fixtures, replay and purge controls,
+   escaping, local form requests and stale action tests. The HTTP smoke test
+   needs permission to bind an ephemeral IPv4 loopback port.
+
+The viewer uses one transient session for the whole process, not authentication
+or per-browser isolation. A new search or page load replaces its result set.
+Only generated drives are loaded. The scenario selector recreates the synthetic
+OneDrive grant when changed, not an actual provider retry. Staleness is an
+explicit fixture flag, not a measured synchronization age.

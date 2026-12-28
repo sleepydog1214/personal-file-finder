@@ -122,6 +122,9 @@ export async function search(db, query, mode, grants = null) {
     params.push(grants);
     scope = `WHERE grant_id = ANY($${params.length}::uuid[])`;
   }
+  // Report actual lexical evidence, not a guessed reason based on file type.
+  const reasons = grants === null ? '' : `, metadata @@ q AS location_hit,
+    ${mode === 'metadata' ? 'false' : 'terms @@ q'} AS description_hit`;
   const {rows} = await db.query(`
     WITH eligible AS NOT MATERIALIZED (SELECT * FROM searchable ${scope}),
     query AS (SELECT to_tsquery('english', $1) AS q),
@@ -138,8 +141,8 @@ export async function search(db, query, mode, grants = null) {
       FROM candidates GROUP BY source, remote_id
     )
     SELECT source AS provider, remote_id AS id, name,
-           ${mode === 'metadata' ? 'NULL' : 'description'} AS evidence
-    FROM fused JOIN eligible USING(source, remote_id)
+           ${mode === 'metadata' ? 'NULL' : 'description'} AS evidence${reasons}
+    FROM fused JOIN eligible USING(source, remote_id) CROSS JOIN query
     ORDER BY ${fact === '0' ? '' : fact + ' DESC,'} score DESC, source, remote_id
     LIMIT 5`, params);
   return rows;

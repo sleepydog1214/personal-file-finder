@@ -101,3 +101,21 @@ grant checks, exclusion policy and batch writes, not reconciliation. Exclusions
 suppress indexing, not structural metadata retention. They are **not** access
 control for private roots. More SQL state reduced sampled JS heap growth, not
 total memory at 100k. No hosting decision follows from this experiment.
+
+### B07 offline result preview
+
+The [standalone viewer](../benchmarks/search/README.md#b07-local-preview)
+uses native HTML forms and a transient PGlite catalog in one local process.
+It serves only the page and CSS on a random IPv4 loopback port. Exact Host
+and same-origin form checks, no scripts, no caching, no query in the URL.
+One session per **process**, not per browser. Never publish or proxy it.
+
+A stale fixture grant is withheld before both candidate lists. Drive coverage
+travels separately from the top five. Lexical flags come from the retrieval
+predicates; mock similarity alone is not confirmation. Account keys, cursors,
+provider IDs, revisions and grants stay out of the form. A random reference
+maps to a grant, source, item, revision and location for one result set. Mock
+actions consume the reference, check a five-minute deadline and the current
+grant, freshness, searchable row, path and revision. They return a yes/no answer
+only. Excluded, missing or stale rows fail closed, including a rename with the
+same content revision. This does not authorize using the live media helpers.
