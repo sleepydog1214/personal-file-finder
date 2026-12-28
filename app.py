@@ -11,7 +11,15 @@ from recovery import AUTO_RETRIES, backoff
 from discovery import GB, LABELS, Listing, best_matches
 from flask import Flask, Response, render_template, request
 
-app = Flask(__name__)
+
+class FinderApp(Flask):
+    def log_exception(self, exc_info):
+        # A provider exception can contain a filename, cursor or signed URL.
+        # Log only the static Flask endpoint, never request targets or tracebacks.
+        self.logger.error("Request failed: endpoint=%s", request.endpoint or "unknown")
+
+
+app = FinderApp(__name__)
 
 import base64
 import hashlib
@@ -193,10 +201,22 @@ def secure_headers(response):
 
 @app.get("/")
 def index():
+    # Old bookmarks must not forward a private query to either provider.
+    if request.query_string:
+        return redirect(url_for("index"), code=303)
+    return keyword_page({})
+
+
+@app.post("/search")
+def search_files():
+    return keyword_page(request.form)
+
+
+def keyword_page(fields):
     session.setdefault("csrf", secrets.token_urlsafe(32))
-    query = request.args.get("q", "").strip()
-    extension = request.args.get("ext", "").strip().lstrip(".").casefold()
-    source = request.args.get("source", "all")
+    query = fields.get("q", "").strip()
+    extension = fields.get("ext", "").strip().lstrip(".").casefold()
+    source = fields.get("source", "all")
     if source not in ("all", "dropbox", "onedrive"):
         source = "all"
     connections = TOKENS.copy()
@@ -448,4 +468,8 @@ def render_scan(scan, connections):
 
 
 if __name__ == "__main__":
+    # Werkzeug's development access logger includes the full callback URL.
+    import logging
+    logging.getLogger("werkzeug").disabled = True
+    print("Local finder: " + BASE_URL, flush=True)
     app.run(host="127.0.0.1", port=5000, debug=False)

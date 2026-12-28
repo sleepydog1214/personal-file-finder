@@ -29,8 +29,16 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
 - [x] A06 [Offline recovery](tests.md#a06-video-search-recovery): per-drive
   cooldown, bounded retries, cancel at page boundaries, slow read/disconnect
   fencing and a reproducible 100,000-entry cap check. Live testing stays in A05.
-- [ ] A07 **Next:** automate offline tests on PRs, audit access logging and pin
-  reviewed dependency versions. Smoke test the exact candidate and record rollback evidence.
+- [x] A07a [PR check definitions, pinned versions, app logging and candidate
+  smoke](tests.md#a07-candidate-checks). Local rollback source tested.
+- [ ] A07b Confirm hosted PR checks including native PostgreSQL. Check the
+  candidate's Render/proxy logging using synthetic traffic only, then rehearse
+  real rollback in an authorized environment. Not a production release.
+- [x] B09a [Catalog SQL pilot](../catalog/README.md): synthetic lexical retrieval,
+  source scoping, rollback, stale coverage and isolated deletion on PGlite.
+- [ ] B09b **Next:** verify native database CI and implement a small fixture-only
+  Python importer/search with atomic checkpoint, stale revision rejection and
+  measured footprint. Recheck price and privacy gates before provisioning.
 
 ## Beta · after A04–A07
 

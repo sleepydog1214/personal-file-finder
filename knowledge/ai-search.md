@@ -28,6 +28,13 @@ Every discovered in-scope item gets a status; not every format can be AI-reviewe
 
 ## Render design and cost
 
+**2026-12-28 update:** The owner accepts a small Render database cost. Start
+with the [catalog pilot](../catalog/README.md) and a testable consumer before
+starting billing. This is not permission to retain private paths, access file
+contents, call AI services or schedule a separate paid worker. The numbers
+below describe alternatives, not active charges.
+
+
 Today: one free Flask web service in Ohio, one threaded Gunicorn worker, no
 Render Postgres in this workspace. OAuth access and active scans live in RAM.
 The video scan discards non-video items and stops at a safety limit. Do not turn

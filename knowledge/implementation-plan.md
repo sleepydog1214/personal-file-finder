@@ -41,8 +41,11 @@ search evidence and simulated actions in a separate loopback viewer.
 [B08](tests.md#b08-offline-recovery) exercised each drive independently, including
 clearing one during an update. [A04](tests.md#a04-manual-paging) covered the
 manual video workflow. [A06](tests.md#a06-video-search-recovery) verifies transient
-failure recovery with mock listings. Next: A07 offline CI and release preparation.
-The persistence gate remains closed.
+failure recovery with mock listings. [A07](tests.md#a07-candidate-checks) adds
+PR checks and a local hosted smoke. A small Render Postgres charge is acceptable
+to the owner, not a reason to pay for an unused instance. Test the [SQL
+candidate](../catalog/README.md) on synthetic data first. No hosted import,
+background job, permanent storage of personal metadata or AI access is enabled.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold

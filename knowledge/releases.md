@@ -8,6 +8,21 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+**2026-12-28 (Central), A07 / B09a candidate:** PR #10 verified merged into the
+tracked branch. Render reported PR #3 live at the read-only check. Auto deploy
+on commit was enabled despite this gap; treat merging as a potential production
+release. No Render change, migration, provider connection, AI call or purchase.
+[Local candidate checks](tests.md#a07-candidate-checks) include hosted-mode smoke.
+The web build moves from Gunicorn 23.x to a pinned 27.x with access logs off.
+Check the supported Python runtime and app-root config before any promotion.
+
+Rollback rehearsal: extracted the actual live PR #3 source into ignored scratch,
+installed its original requirements separately, passed 34 tests and Gunicorn's
+config check. Flask's hosted fixture returned 401 without login and 200/no-store
+with synthetic owner credentials. This proves source startup only, not recovery
+on Render. Keep the last known-good deploy until hosted checks pass. Reverting
+this PR restores keyword GET URLs. No live schema exists to undo.
+
 **2026-12-27 (Central), A06 candidate:** PR #9 verified merged on the tracked
 branch. Render still reported PR #3 live (read-only). The [video recovery
 changes](tests.md#a06-video-search-recovery) affect Flask and browser code,

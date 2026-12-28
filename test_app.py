@@ -62,7 +62,7 @@ class FinderTests(unittest.TestCase):
         finder.TOKENS.update({p: {"value": "fake", "expires": time.time() + 60} for p in finder.CLIENTS})
         rows = [{"source": "OneDrive", "name": "<clip>.MP4", "path": "/movies", "modified": "", "size": 3, "url": "javascript:alert(1)"}, {"source": "Dropbox", "name": "note.txt", "path": "/note.txt", "modified": "", "size": 4, "url": ""}]
         with patch.object(finder, "search_dropbox", return_value=(rows, False)), patch.object(finder, "search_onedrive", return_value=([], False)):
-            page = self.client.get("/", query_string={"q": "clip", "ext": "mp4"})
+            page = self.client.post("/search", data={"csrf": self.csrf(), "q": "clip", "ext": "mp4"})
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"&lt;clip&gt;.MP4", page.data)
         self.assertNotIn(b"note.txt", page.data)
@@ -71,7 +71,7 @@ class FinderTests(unittest.TestCase):
     def test_provider_failure_is_visible(self):
         finder.TOKENS["dropbox"] = {"value": "fake", "expires": time.time() + 60}
         with patch.object(finder, "search_dropbox", side_effect=URLError("offline")):
-            page = self.client.get("/", query_string={"q": "clip", "source": "dropbox"})
+            page = self.client.post("/search", data={"csrf": self.csrf(), "q": "clip", "source": "dropbox"})
         self.assertIn(b"Dropbox search failed", page.data)
 
 if __name__ == "__main__":

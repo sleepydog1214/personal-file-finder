@@ -107,7 +107,8 @@
     <p class="muted">Checks metadata across the selected drives. Shows up to 100 results. The scan never downloads videos. Large drives can take several minutes.</p>
   </section>
   <section class="card" aria-labelledby="search-heading"><h2 id="search-heading">Find a file</h2>
-    <form class="search" method="get" action="/">
+    <form class="search" method="post" action="{{ url_for('search_files') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
       <div class="grow"><label for="q">Name or keyword</label><input id="q" name="q" value="{{ query }}" placeholder="e.g. vacation" maxlength="200" required></div>
       <div class="small"><label for="ext">Extension (optional)</label><input id="ext" name="ext" value="{{ extension }}" placeholder="e.g. mp4" maxlength="20"></div>
       <div class="small"><label for="source">Search in</label><select id="source" name="source">

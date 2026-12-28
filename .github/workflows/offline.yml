@@ -1,0 +1,49 @@
+name: Offline checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install reviewed dependencies without project install hooks
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python -m pip check
+          npm ci --prefix benchmarks/search --ignore-scripts --no-audit --no-fund
+      - name: Flask, browser controls and entry limits
+        run: |
+          python -m unittest -v
+          python -m benchmarks.hosted_smoke
+          node --check static/previews.js
+          node --check static/videos.js
+          node test_videos.js
+          python -m benchmarks.video_scan dropbox
+          python -m benchmarks.video_scan onedrive
+      - name: Fixture search and inventory
+        working-directory: benchmarks/search
+        run: |
+          npm test
+          npm run benchmark
+      - name: Native PostgreSQL catalog and rollback (isolated Unix socket)
+        run: bash benchmarks/postgres/check.sh
