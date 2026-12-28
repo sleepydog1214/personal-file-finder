@@ -31,12 +31,14 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   fencing and a reproducible 100,000-entry cap check. Live testing stays in A05.
 - [x] A07a [PR check definitions, pinned versions, app logging and candidate
   smoke](tests.md#a07-candidate-checks). Local rollback source tested.
-- [ ] A07b Confirm hosted PR checks including native PostgreSQL. Check the
-  candidate's Render/proxy logging using synthetic traffic only, then rehearse
-  real rollback in an authorized environment. Not a production release.
+- [x] A07b [PR #11 preflight](tests.md#pr-11-preflight): verify GitHub's offline
+  checks, including native SQL, and reproduce hosted smoke on the observed patch.
+- [ ] A07c [Release gates](releases.md#pr-11-release-window): inspect upstream
+  logging with synthetic requests only, confirm owner access and rehearse rollback
+  on authorized hosting. An open or green PR does not close these checks.
 - [x] B09a [Catalog SQL pilot](../catalog/README.md): synthetic lexical retrieval,
   source scoping, rollback, stale coverage and isolated deletion on PGlite.
-- [ ] B09b **Next:** verify native database CI and implement a small fixture-only
+- [ ] B09b **Next:** implement a small fixture-only
   Python importer/search with atomic checkpoint, stale revision rejection and
   measured footprint. Recheck price and privacy gates before provisioning.
 

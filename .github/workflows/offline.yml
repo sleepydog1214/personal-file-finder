@@ -20,6 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        id: current-python
         with:
           python-version: '3.14'
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -47,3 +48,18 @@ jobs:
           npm run benchmark
       - name: Native PostgreSQL catalog and rollback (isolated Unix socket)
         run: bash benchmarks/postgres/check.sh
+      # The hosted default can change. Keep the normal 3.14 checks moving;
+      # exercise the last known deployment patch independently when it differs.
+      - name: Select last observed Render Python
+        if: steps.current-python.outputs.python-version != '3.14.10'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14.10'
+      - name: Verify hosted runtime snapshot with clean wheels
+        run: |
+          python -m venv .venv
+          .venv/bin/python -c "import platform; assert platform.python_version() == '3.14.10'"
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+          .venv/bin/python -m pip check
+          .venv/bin/python -m unittest -v
+          .venv/bin/python -m benchmarks.hosted_smoke

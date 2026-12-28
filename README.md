@@ -118,6 +118,14 @@ photos or connect to a permanent database.
 
 Microsoft Entra may require adding the 127.0.0.1 redirect URI via the application manifest (publicClient.redirectUris) rather than the portal UI.
 
+### Reviewing the hosted code in PyCharm
+
+A fresh clone normally opens the old local-only `master` branch. Fetch first,
+check `git status -sb`, and select the PR branch to test a candidate or
+`origin/render-hosting` to review merged hosted changes. Do not push to the
+deployment branch. Use the project interpreter directly or, in zsh, run
+`source .venv/bin/activate`. The Fish and C shell scripts are for other shells.
+
 ## Hosted single-user mode
 
 The default remains local-only. Hosted mode requires an HTTPS origin and HTTP Basic authentication. Anyone with the password can use the connected accounts, so use a unique, randomly generated ASCII secret of at least 32 characters and keep it out of the repository.

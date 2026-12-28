@@ -18,6 +18,29 @@ from the repository root (macOS/Linux; local mode, no credentials):
 .venv/bin/python -m benchmarks.video_scan onedrive
 ```
 
+## PR 11 preflight
+
+2026-12-28 Central. The local IDE clone started on master (PR #1, six tests).
+Used an isolated checkout from that clone and checked the exact GitHub PR head
+against the tracked base. The [original PR check](https://github.com/sleepydog1214/personal-file-finder/actions/runs/52350473286)
+passed, including the native PostgreSQL migration, rollback and synthetic search
+contract. That database was temporary and unrelated to the service.
+
+Local candidate code: 47 tests, pip consistency and hosted Gunicorn smoke passed
+on macOS Python 3.14.3 and separately on the last Render Python build patch
+(3.14.10). Verified status-only access log output using synthetic values.
+Node checks, paging controls, both 100k probes, 42 fixture tests and the 0/24/27
+out of 30 ranking baseline passed. No hosted provider or user data was used.
+The web service and database were not changed. No new public auth, proxy log,
+live drive, hosted rollback or deploy claim. The next commit changes CI and
+operator instructions only; verify its checks separately.
+
+The normal GitHub job requests Python 3.14, which can select different patches.
+Keep the extra hosted smoke in sync with the last successful Render build log.
+Do not infer the next build version from a prior default. Install only reviewed
+wheels in a fresh environment. If the observed version changes, repeat both
+the root tests and the hosted smoke there before accepting the new build.
+
 ## A07 candidate checks
 
 Run in a clean virtual environment after installing requirements. In addition to
