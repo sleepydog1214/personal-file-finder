@@ -27,9 +27,10 @@ search, video scan, status and disconnect stay within one browser; two browsers
 hold different accounts; another browser's connection change leaves a running
 scan alone; tokens stay out of pages and cookies; expired leftovers are dropped.
 Hosted Gunicorn smoke, both 100k probes, JS syntax and synthetic paging passed on
-macOS Python 3.14.3. Not run: Node fixture and native PostgreSQL suites (files
-unchanged; PR CI covers them), Python 3.14.10, real consent, real browsers, or
-the hosted service.
+macOS Python 3.14.3. [PR #12 CI](https://github.com/sleepydog1214/personal-file-finder/actions/runs/52386758151)
+passed on `5f172f5`, including the Node fixture and native PostgreSQL suites and
+the Python 3.14.10 hosted smoke. Not run: real consent, real browsers, or the
+hosted service.
 
 ## PR 11 preflight
 
