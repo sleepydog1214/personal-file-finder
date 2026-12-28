@@ -38,6 +38,17 @@ tab, or use Continue search without JavaScript. A new scan replaces the previous
 one. Abandoned scans expire after 15 minutes of inactivity. A restart, connection
 change or disconnect also ends the scan. No disk index or background worker is needed.
 
+If one drive asks you to wait, the other can continue. With scripts enabled,
+the tab retries a temporary failure up to three times on that page. Without
+scripts, use **Continue search** after the delay. Once automatic retries are
+exhausted, **Retry Dropbox** or **Retry OneDrive** gives that drive one more
+attempt. The server checks the wait even if you click early or start over.
+
+**Pause** keeps your place on both drives. **Cancel** stops just the selected
+drive after the current page and removes its partial matches from the scan.
+It does not delete files, disconnect your account or alter the other drive.
+Incomplete coverage does not mean the missing file is absent.
+
 For exact keyword search, the extension remains a strict filter. Its five-page
 limit applies only to that search. Keywords are sent to the chosen providers
 and may appear in browser history and HTTP access logs.

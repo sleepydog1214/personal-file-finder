@@ -26,11 +26,11 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   environment. Verify real provider payloads and consent, especially OneDrive
   Personal, Graph path reconstruction, and Dropbox list permissions. Record only
   pass/fail, timings and aggregate counts.
-- [ ] A06 **Next:** handle throttling with bounded backoff, provider-specific
-  retry and cancel using synthetic responses first.
-  Test slow requests and disconnect during paging. Benchmark the 100k boundary.
-- [ ] A07 Automate offline tests on PRs, audit access logging and pin reviewed
-  dependency versions. Smoke test the exact candidate and record rollback evidence.
+- [x] A06 [Offline recovery](tests.md#a06-video-search-recovery): per-drive
+  cooldown, bounded retries, cancel at page boundaries, slow read/disconnect
+  fencing and a reproducible 100,000-entry cap check. Live testing stays in A05.
+- [ ] A07 **Next:** automate offline tests on PRs, audit access logging and pin
+  reviewed dependency versions. Smoke test the exact candidate and record rollback evidence.
 
 ## Beta · after A04–A07
 

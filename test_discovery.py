@@ -1,7 +1,7 @@
 import time
 import unittest
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import app as finder
 from discovery import GB, GRAPH, LIST, Listing, best_matches, video
@@ -47,6 +47,161 @@ class DiscoveryTests(unittest.TestCase):
     def advance(self, client=None, **args):
         return (client or self.client).post("/videos", data={"csrf": self.form["csrf"],
             "scan": finder.active_scan["id"], **args}, headers={"X-Scan": "page"})
+
+    def test_extreme_cooldown_never_wraps_or_restarts_early(self):
+        error = HTTPError("mock", 429, "busy", {"Retry-After": "9" * 300}, None)
+        with patch.object(finder, "api_json", side_effect=error) as api:
+            for _ in range(2):
+                response = self.start(source="dropbox")
+                self.assertIn(b"wait exceeds", response.data)
+                self.assertNotIn(b'id="continue-scan"', response.data)
+                self.assertIsNone(finder.active_scan)
+            self.assertEqual(api.call_count, 1)
+
+    def test_terminal_http_error_preserves_only_partial_coverage(self):
+        with patch.object(finder, "api_json", side_effect=[
+                dropbox(clip("earlier.avi"), cursor="next"),
+                HTTPError("mock", 403, "private", {"Retry-After": "1"}, None)]) as api:
+            self.start(source="dropbox")
+            page = self.advance()
+            self.assertIn(b"earlier.avi", page.data)
+            self.assertIn(b"Incomplete", page.data)
+            self.assertNotIn(b"Retry Dropbox", page.data)
+            self.assertNotIn(b"private", page.data)
+            self.assertIsNone(finder.active_scan)
+            self.assertEqual(api.call_count, 2)
+
+    def test_throttle_keeps_hits_and_replays_only_the_failed_page(self):
+        error = HTTPError("mock", 429, "private", {"Retry-After": "12"}, None)
+        pages = [dropbox(clip("one.avi"), cursor="secret-cursor"),
+                 drive(movie("id", "two.avi"), next_page=GRAPH + "next"),
+                 error, drive(), dropbox(clip("three.avi"))]
+        with patch.object(finder, "api_json", side_effect=pages) as api, \
+                patch.object(finder.time, "monotonic", return_value=100) as clock:
+            self.start()
+            first = self.advance()
+            self.assertIn(b'data-wait="12"', first.data)
+            self.assertIn(b"one.avi", first.data)
+            self.assertIn(b"two.avi", first.data)
+            self.assertNotIn(b"secret-cursor", first.data)
+            self.assertNotIn(b"private", first.data)
+            self.assertEqual(self.advance(retry="dropbox").status_code, 409)
+            clock.return_value = 111.9
+            self.advance()
+            self.assertEqual(api.call_count, 4)
+            clock.return_value = 112
+            final = self.advance()
+            self.assertEqual(api.call_args_list[2], api.call_args_list[4])
+            self.assertIn(b"three.avi", final.data)
+            self.assertIn(b"two.avi", final.data)
+            self.assertIsNone(finder.active_scan)
+
+    def test_automatic_budget_manual_retry_then_reset_after_progress(self):
+        url = GRAPH + "second"
+        pages = [drive(next_page=url)] + [TimeoutError()] * 4 + [
+            drive(movie("b", "second.avi"), next_page=GRAPH + "third"),
+            URLError(ConnectionResetError()), drive()]
+        with patch.object(finder, "api_json", side_effect=pages) as api, \
+                patch.object(finder.time, "monotonic", return_value=100) as clock, \
+                patch("recovery.random.random", return_value=0):
+            self.start(source="onedrive")
+            for delay in (2, 4, 8, 16):
+                page = self.advance()
+                self.assertIn(f"{delay} s".encode(), page.data)
+                clock.return_value += delay
+            self.assertIn(b"Retry OneDrive", page.data)
+            self.assertNotIn(b"data-wait=", page.data)
+            self.advance()
+            self.assertEqual(api.call_count, 5)
+            self.assertEqual(self.advance(retry="dropbox").status_code, 409)
+            resumed = self.advance(retry="onedrive")
+            self.assertIn(b"second.avi", resumed.data)
+            self.assertEqual([c.args[0] for c in api.call_args_list[1:]], [url] * 5)
+            self.assertIn(b'data-wait="2"', self.advance().data)
+            clock.return_value += 2
+            self.assertIn(b"second.avi", self.advance().data)
+            self.assertIsNone(finder.active_scan)
+
+    def test_early_manual_retry_and_final_failure_cannot_loop(self):
+        with patch.object(finder, "api_json", side_effect=TimeoutError()) as api, \
+                patch.object(finder.time, "monotonic", return_value=100) as clock:
+            self.start(source="dropbox")
+            for i in range(3):
+                clock.return_value += 30
+                self.advance()
+            early = self.advance(retry="dropbox")
+            self.assertIn(b"Wait", early.data)
+            self.assertEqual(api.call_count, 4)
+            clock.return_value += 30
+            final = self.advance(retry="dropbox")
+            self.assertEqual(api.call_count, 5)
+            self.assertIn(b"Incomplete", final.data)
+            self.assertNotIn(b"Retry Dropbox", final.data)
+            self.assertIsNone(finder.active_scan)
+
+    def test_cancel_clears_only_selected_drive_without_another_read(self):
+        pages = [dropbox(clip("remove.avi"), cursor="private"),
+                 drive(movie("m", "keep.avi"), next_page=GRAPH + "next"), drive()]
+        with patch.object(finder, "api_json", side_effect=pages) as api:
+            self.start()
+            item = finder.active_scan["listings"][0]
+            self.assertEqual(self.advance(cancel="unknown").status_code, 409)
+            self.assertEqual(self.advance(cancel="dropbox", retry="onedrive").status_code, 400)
+            self.assertEqual(self.advance(cancel="dropbox", csrf="bad").status_code, 403)
+            page = self.advance(cancel="dropbox")
+            self.assertEqual(api.call_count, 2)
+            self.assertIn(b"Cancelled", page.data)
+            self.assertNotIn(b"remove.avi", page.data)
+            self.assertFalse(item.cursor or item.matches or item.folders)
+            self.assertEqual(self.advance(cancel="dropbox").status_code, 409)
+            self.assertIn(b"keep.avi", self.advance().data)
+            self.assertEqual(api.call_args.args[0], GRAPH + "next")
+            self.assertIsNone(finder.active_scan)
+
+    def test_cancel_then_restart_respects_cooldown(self):
+        error = HTTPError("mock", 503, "busy", {"Retry-After": "40"}, None)
+        with patch.object(finder, "api_json", side_effect=[error, dropbox()]) as api, \
+                patch.object(finder.time, "monotonic", return_value=100) as clock:
+            self.start(source="dropbox")
+            self.assertIn(b"Cancelled", self.advance(cancel="dropbox").data)
+            self.assertIsNone(finder.active_scan)
+            self.assertIn(b'data-wait="40"', self.start(source="dropbox").data)
+            self.assertEqual(api.call_count, 1)
+            clock.return_value += 40
+            self.advance()
+            self.assertEqual(api.call_count, 2)
+
+    def test_disconnect_during_slow_read_fences_page_and_peer(self):
+        from threading import Event, Thread
+
+        entered, finish = Event(), Event()
+        results = []
+
+        def slow_page(*args, **kwargs):
+            entered.set()
+            self.assertTrue(finish.wait(5))
+            return dropbox(clip("late.avi"), cursor="never")
+
+        with patch.object(finder, "api_json", side_effect=slow_page) as api:
+            thread = Thread(target=lambda: results.append(self.start()))
+            thread.start()
+            try:
+                self.assertTrue(entered.wait(3))
+                other = finder.app.test_client()
+                other.get("/")
+                with other.session_transaction() as session:
+                    form = {"csrf": session["csrf"]}
+                self.assertEqual(other.post("/videos", data=form).status_code, 409)
+                self.assertEqual(other.post("/disconnect/dropbox", data=form).status_code, 302)
+                self.assertIsNone(finder.active_scan)
+            finally:
+                finish.set()
+                thread.join(5)
+            self.assertFalse(thread.is_alive())
+            self.assertEqual(results[0].status_code, 409)
+            self.assertNotIn(b"late.avi", results[0].data)
+            self.assertEqual(api.call_count, 1)
+            self.assertIsNone(finder.scan_timer)
 
     def test_home_movies_wrong_extension_and_count(self):
         # Three distinct files with no matching title or requested extension.

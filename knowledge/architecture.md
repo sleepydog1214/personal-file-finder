@@ -33,6 +33,30 @@ This is **not** a multi-user system. Restarting loses sessions, tokens and scans
   modification date. Return up to 100 candidates. Show progress, failures
   and the 100,000-entry safety cap separately for each selected provider.
 
+### A06 video paging and retry
+
+A paged video scan has one cursor and retry budget per drive. A failed read
+does not advance the cursor or clear prior matches. Each accepted page resets
+its failure count. Only listing timeouts, connection interruptions, short reads
+and HTTP 408/429/500/502/503/504 are retried. Invalid pages and permission
+failures are terminal. No changes to keyword, OAuth, preview or download calls.
+
+- Use the longer of Retry-After (seconds or HTTP date) and exponential delays
+  of 2, 4 and 8 seconds plus less than one second of jitter. After the fourth
+  failure, wait at least 16 seconds and offer a single explicit attempt for the
+  same page. Stop if the wait reaches the 15-minute idle window. Keep a monotonic
+  deadline per connected drive across replacement searches until grant change or
+  process exit. No worker sleeps or background provider reads.
+- The server returns the shortest wait among automatically paging drives. A
+  ready peer continues. The tab can pause the timer; forms still work without
+  scripts. Manual retries and cancels require the session, CSRF, scan ID and
+  an eligible drive. They do not request a page from the other drive.
+- Cancel discards the selected drive's cursor, candidate rows and folder map.
+  It is not disconnect, revocation of prior result links or transport abort.
+  A browser action during a request waits for that page to finish. A separate
+  state lock lets disconnect invalidate the scan while provider I/O is in flight.
+  Reject a late response before reading the peer or returning its results.
+
 ## Data lifecycle and storage decision
 
 Use live reads for now. Most entries can be discarded immediately. Video matches,

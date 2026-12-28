@@ -34,6 +34,22 @@ class Listing:
     matches: dict = field(default_factory=dict)
     folders: dict = field(default_factory=dict)
 
+    failures: int = 0
+    retry_at: float = 0
+    manual_retry: bool = False
+
+    @property
+    def pending(self):
+        return self.status == "Searching" or self.manual_retry
+
+    def discard(self, status):
+        self.matches.clear()
+        self.folders.clear()
+        self.cursor = ""
+        self.status = status
+        self.manual_retry = False
+        self.retry_at = 0
+
     def advance(self, api, token, target, preferred):
         if self.provider == "dropbox":
             if self.cursor:
@@ -64,6 +80,8 @@ class Listing:
                 self.dropbox_item(item, target, preferred)
             else:
                 self.onedrive_item(item, target, preferred)
+        self.failures = 0
+        self.retry_at = 0
         self.cursor = following
         if not following:
             self.status = "Complete"
