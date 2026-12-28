@@ -4,9 +4,28 @@
 | --- | --- | --- |
 | 0.1.0-alpha (baseline label, not a Git tag) | Live at takeover | Render reported the `02907a9` (personal OneDrive endpoint fix) live on render-hosting. Existing eight offline tests passed. Cloud login and file coverage not independently verified. |
 | 0.2.0-alpha | Previous Render build (e682784) | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
-| 0.2.1-alpha | Live at recheck (PR #3) | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Live provider verification pending. |
+| 0.2.1-alpha | Previous Render build (PR #3) | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Live provider verification pending. |
+| 0.2.2-alpha | Live per release comment (`56b6a05`, PR #11) | POST keyword search, video recovery, pinned Gunicorn. Owner login, provider checks and rollback unverified. |
+| 0.2.3-alpha | Candidate, not merged | Per-browser drive connections (A08). No new scope, setting or migration. |
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
+
+## A08 release note
+
+After deployment every browser must connect its own drives. A connection made on
+a laptop no longer appears on a phone. Restarting drops existing connections.
+Merging to `render-hosting` may deploy; use the promotion, verification and
+rollback steps below. Roll back to `56b6a05`, which shares connections again.
+
+**Status check, 2026-12-28 Central:** the [PR #11 release
+comment](https://github.com/sleepydog1214/personal-file-finder/pull/11#issuecomment-8163206081)
+records `56b6a05` live after a manual deploy. An anonymous GET / on the public
+service returned 401, a Basic challenge and no-store. The live SHA was not
+rechecked: the available Render login cannot see this service.
+
+**Failed deploy email, 2026-12-26 20:22 Central:** it was for `55b1ef1`, the first
+hosted commit, not current code. `02907a9` was live afterwards. Cause unconfirmed,
+because the build log was not accessible.
 
 ## PR 11 release window
 

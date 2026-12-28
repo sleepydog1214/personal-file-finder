@@ -94,7 +94,7 @@ Open http://127.0.0.1:5000 and use each Connect button. Review the provider's co
 
 By default, the app binds to localhost and is intended for one local user, not network deployment. Search terms are sent to connected providers. Dropbox searches filenames; OneDrive uses Microsoft Graph search, which may also match indexed content. Provider indexing and account permissions affect results; OneDrive searches the signed-in user's drive, not every shared drive. Results are capped at five pages per provider; narrow the query if a limit is reported.
 
-Short-lived access tokens remain in process memory only and are lost on restart or expiry. Disconnect removes the local token but does not revoke the provider's OAuth grant; revoke it in the provider's account settings if desired. Reconnect when a session expires. No files or search index are written to disk by this app.
+Short-lived access tokens remain in process memory only and are lost on restart or expiry. A connection belongs to the browser that made it; connect again in each browser you use. Disconnect removes the local token but does not revoke the provider's OAuth grant; revoke it in the provider's account settings if desired. Reconnect when a session expires. No files or search index are written to disk by this app.
 
 ## Project handoff
 
@@ -128,7 +128,7 @@ deployment branch. Use the project interpreter directly or, in zsh, run
 
 ## Hosted single-user mode
 
-The default remains local-only. Hosted mode requires an HTTPS origin and HTTP Basic authentication. Anyone with the password can use the connected accounts, so use a unique, randomly generated ASCII secret of at least 32 characters and keep it out of the repository.
+The default remains local-only. Hosted mode requires an HTTPS origin and HTTP Basic authentication. Drive connections stay with the browser that made them, but the password still opens the app, so use a unique, randomly generated ASCII secret of at least 32 characters and keep it out of the repository.
 
 On Render, run from the repository root so Gunicorn reads `gunicorn.conf.py`.
 Use one worker: build with `pip install -r requirements.txt` and start with `gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app`. Set `HOSTED_MODE=1`, `HOSTED_BASE_URL` to the exact HTTPS service origin, and `HOSTED_PASSWORD` to the secret in Render's environment settings. The username is `owner`. The app fails to start if the origin or password is invalid.

@@ -29,14 +29,15 @@ class MediaTests(unittest.TestCase):
     def setUp(self):
         self.grants = {p: {"value": "synthetic-" + p, "expires": time.time() + 3600, "content": True}
                        for p in finder.CLIENTS}
-        tokens = patch.dict(finder.TOKENS, self.grants, clear=True)
-        tokens.start()
-        self.addCleanup(tokens.stop)
         self.addCleanup(finder.clear_scan)
         self.client = finder.app.test_client()
         self.client.get("/")
         with self.client.session_transaction() as session:
             self.csrf = session["csrf"]
+            self.browser = session["browser"]
+        tokens = patch.dict(finder.TOKENS, {self.browser: self.grants}, clear=True)
+        tokens.start()
+        self.addCleanup(tokens.stop)
 
     def query(self, provider, *items):
         if provider == "dropbox":
@@ -85,7 +86,7 @@ class MediaTests(unittest.TestCase):
             with patch.object(finder, "urlopen", return_value=io.BytesIO(
                     b'{"access_token":"mock","scope":"files.metadata.read files.content.read"}')):
                 self.client.get("/callback/dropbox", query_string={"state": params["state"][0], "code": "test"})
-            self.assertTrue(finder.TOKENS["dropbox"]["content"])
+            self.assertTrue(finder.TOKENS[self.browser]["dropbox"]["content"])
 
     def test_dropbox_provider_thumbnail_and_direct_download(self):
         row = self.query("dropbox", {"name": "example.jpg", "id": "id:123"})
@@ -154,7 +155,7 @@ class MediaTests(unittest.TestCase):
             with patch.object(media.time, "monotonic", return_value=time.monotonic() + 901):
                 self.assertEqual(self.client.get(url).status_code, 410)
             key, = actions(self.query("dropbox", {"id": "id:sample", "name": "sample.jpg"}))
-            with patch.dict(finder.TOKENS, {"dropbox": {"value": "new", "expires": time.time()+300}}):
+            with patch.dict(self.grants, {"dropbox": {"value": "new", "expires": time.time()+300}}):
                 self.assertEqual(self.client.get("/download/" + key).status_code, 410)
             self.client.post("/disconnect/dropbox", data={"csrf":self.csrf})
             self.assertEqual(self.client.get("/download/" + key).status_code, 410)
@@ -185,7 +186,7 @@ class MediaTests(unittest.TestCase):
     def test_disconnect_while_resolving_link_does_not_release_it(self):
         handle, = actions(self.query("dropbox", {"id": "id:x", "name": "sample.pdf"}))
         def disconnect(*args, **kwargs):
-            finder.TOKENS.pop("dropbox")
+            self.grants.pop("dropbox")
             return {"link": DB_LINK}
         with patch.object(finder, "api_json", side_effect=disconnect):
             response = self.client.get("/download/" + handle)

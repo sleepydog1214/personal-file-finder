@@ -12,17 +12,18 @@ Read these in order before each task:
 4. [Tests](tests.md) — reproduction, coverage and live checks.
 5. [Releases](releases.md) — what is actually running and how to roll back.
 
-**Hosting:** PR #3 (previews and downloads) was live at the last Render
-check. PR #4 is a design only. Real provider behavior still needs owner consent.
+**Hosting:** PR #11 (`56b6a05`) is recorded as live since 2026-12-28. Real
+provider behavior still needs owner consent. [Per-browser
+connections](tests.md#a08-per-browser-connections) are a candidate, not released.
 
 **Search track:** [S0 retrieval and S1 inventory evidence](tests.md#s1-offline-inventory)
 and the [offline runner](../benchmarks/search/INVENTORY.md). [B07 local search preview](../benchmarks/search/README.md#b07-local-preview)
 and [independent drive recovery](tests.md#b08-offline-recovery) use sample data only.
 [A06 video recovery](tests.md#a06-video-search-recovery) was tested on fixtures.
 [A07](tests.md#pr-11-preflight) passed native PostgreSQL CI on the original PR #11
-head. Use the [release checklist](releases.md#pr-11-release-window) before merging:
-live and tracked code differ. Next: confirm candidate checks and a bounded synthetic
-catalog importer. Small database spend is acceptable when needed. No paid
+head. Use the [release checklist](releases.md#pr-11-release-window) before merging.
+Next: release A08, then the owner checks A03c, A05 and A07c. The synthetic catalog
+importer (B09b) follows. Small database spend is acceptable when needed. No paid
 resource, retained personal data or new access was enabled.
 See the release ledger before any deployment.
 

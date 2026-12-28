@@ -46,6 +46,8 @@ if HOSTED:
 
 app.secret_key = secrets.token_bytes(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+# Cloud grants by opaque browser ID, then provider. The signed cookie carries
+# only the ID, never a token. Owner login alone does not share a connection.
 TOKENS = {}
 # One active search for the single owner. Never put provider cursors in cookies.
 # Page lock rejects concurrent submissions. State lock protects grants and
@@ -96,8 +98,29 @@ def api_json(url, token, payload=None, *, timeout=20):
     with build_opener(NoRedirects).open(Request(url, data=data, headers=headers), timeout=timeout) as response:
         return json.load(response)
 
+def grants():
+    """Live grants of the requesting browser only."""
+    return TOKENS.get(session.get("browser"), {})
+
+
+def store_grant(provider, entry):
+    # Browsers that never return cannot disconnect. Drop their expired tokens.
+    now = time.time()
+    for browser, held in list(TOKENS.items()):
+        if all(old["expires"] <= now for old in held.values()):
+            del TOKENS[browser]
+    TOKENS.setdefault(session["browser"], {})[provider] = entry
+
+
+def drop_grant(provider):
+    held = grants()
+    held.pop(provider, None)
+    if not held:
+        TOKENS.pop(session.get("browser"), None)
+
+
 def connected(provider):
-    entry = TOKENS.get(provider)
+    entry = grants().get(provider)
     return bool(entry and entry["expires"] > time.time())
 
 @app.post("/connect/<provider>")
@@ -135,14 +158,14 @@ def callback(provider):
         with urlopen(req, timeout=20) as response:
             token = json.load(response)
         with state_lock:
-            clear_scan()
+            clear_own_scan()
             scopes = (token.get("scope", pending.get("scope")) or "").split()
-            TOKENS[provider] = {
+            store_grant(provider, {
                 "value": token["access_token"],
                 "expires": time.time() + max(0, int(token.get("expires_in", 3600)) - 30),
                 "content": provider == "onedrive" or "files.content.read" in scopes,
                 "links": media.ResultLinks(),
-            }
+            })
         session["notice"] = provider.title() + " connected for this session."
     except (HTTPError, URLError, ValueError, KeyError, OSError):
         session["notice"] = "Connection failed. Check app registration and try again."
@@ -153,12 +176,12 @@ def disconnect(provider):
     if provider not in CLIENTS:
         abort(404)
     with state_lock:
-        clear_scan()
-        TOKENS.pop(provider, None)
+        clear_own_scan()
+        drop_grant(provider)
     return redirect(url_for("index"))
 
 def search_dropbox(query):
-    token = TOKENS["dropbox"]["value"]
+    token = grants()["dropbox"]["value"]
     page = api_json("https://api.dropboxapi.com/2/files/search_v2", token, {"query": query, "options": {"max_results": 100, "filename_only": True}})
     rows = []
     for _ in range(5):
@@ -173,7 +196,7 @@ def search_dropbox(query):
     return rows, True
 
 def search_onedrive(query):
-    token = TOKENS["onedrive"]["value"]
+    token = grants()["onedrive"]["value"]
     escaped = quote(query.replace("'", "''"), safe="")
     url = "https://graph.microsoft.com/v1.0/me/drive/root/search(q='" + escaped + "')?$top=100"
     rows = []
@@ -214,12 +237,13 @@ def search_files():
 
 def keyword_page(fields):
     session.setdefault("csrf", secrets.token_urlsafe(32))
+    session.setdefault("browser", secrets.token_urlsafe(32))
     query = fields.get("q", "").strip()
     extension = fields.get("ext", "").strip().lstrip(".").casefold()
     source = fields.get("source", "all")
     if source not in ("all", "dropbox", "onedrive"):
         source = "all"
-    connections = TOKENS.copy()
+    connections = grants().copy()
     errors, rows, truncated = [], [], []
     if len(query) > 200 or len(extension) > 20:
         errors.append("Search terms are too long.")
@@ -246,14 +270,14 @@ def keyword_page(fields):
 
 @app.context_processor
 def file_permissions():
-    return {"dropbox_content": TOKENS.get("dropbox", {}).get("content", False)}
+    return {"dropbox_content": grants().get("dropbox", {}).get("content", False)}
 
 
 def prepare_results(rows, connections):
     sanitize_links(rows)
     for provider, label in LABELS.items():
         entry = connections.get(provider)
-        if not entry or TOKENS.get(provider) is not entry or not connected(provider):
+        if not entry or grants().get(provider) is not entry or not connected(provider):
             continue
         if provider == "dropbox" and not entry.get("content"):
             continue
@@ -266,7 +290,7 @@ def result_file(handle, preview):
     if (owner and request.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
             and "prefetch" not in request.headers.get("Sec-Purpose", "")
             and "prefetch" not in request.headers.get("Purpose", "")):
-        for provider, entry in TOKENS.copy().items():
+        for provider, entry in grants().copy().items():
             links = entry.get("links")
             if links and entry["expires"] > time.time():
                 key = links.resolve(handle, owner, preview)
@@ -282,7 +306,7 @@ def thumbnail(handle):
         provider, entry, key = result
         try:
             data, mime = media.thumbnail(provider, entry["value"], key, build_opener(NoRedirects))
-            if TOKENS.get(provider) is entry and connected(provider):
+            if grants().get(provider) is entry and connected(provider):
                 return Response(data, mimetype=mime)
         except media.MEDIA_ERRORS:
             pass  # A missing or unsupported preview must not break the row.
@@ -297,7 +321,7 @@ def download(handle):
     provider, entry, key = result
     try:
         link = media.download_url(provider, entry["value"], key, build_opener(NoRedirects), api_json)
-        if TOKENS.get(provider) is entry and connected(provider):
+        if grants().get(provider) is entry and connected(provider):
             # Empty body: never interpolate a short-lived signed URL into HTML.
             return Response(status=302, headers={"Location": link})
     except media.MEDIA_ERRORS:
@@ -323,6 +347,12 @@ def clear_scan():
     if scan_timer:
         scan_timer.cancel()
         scan_timer = None
+
+
+def clear_own_scan():
+    # A connection change in one browser must not stop another browser's search.
+    if active_scan and active_scan["owner"] == session["csrf"]:
+        clear_scan()
 
 
 def expire_scan(scan_id, deadline):
@@ -419,7 +449,7 @@ def video_results():
         scan = select_scan()
         if not isinstance(scan, dict):
             return scan
-        connections = TOKENS.copy()
+        connections = grants().copy()
 
     # Control requests do not implicitly advance the other drive.
     for listing in scan["listings"]:

@@ -18,6 +18,20 @@ from the repository root (macOS/Linux; local mode, no credentials):
 .venv/bin/python -m benchmarks.video_scan onedrive
 ```
 
+## A08 per-browser connections
+
+2026-12-28 Central, based on `56b6a05`. Synthetic grants only. Before the fix,
+test_browser_grants.py showed a second browser searching with, and disconnecting,
+the first browser's drive. After it, 53 Python tests passed (47 updated, six new):
+search, video scan, status and disconnect stay within one browser; two browsers
+hold different accounts; another browser's connection change leaves a running
+scan alone; tokens stay out of pages and cookies; expired leftovers are dropped.
+Hosted Gunicorn smoke, both 100k probes, JS syntax and synthetic paging passed on
+macOS Python 3.14.3. [PR #12 CI](https://github.com/sleepydog1214/personal-file-finder/actions/runs/52386758151)
+passed on `5f172f5`, including the Node fixture and native PostgreSQL suites and
+the Python 3.14.10 hosted smoke. Not run: real consent, real browsers, or the
+hosted service.
+
 ## PR 11 preflight
 
 2026-12-28 Central. The local IDE clone started on master (PR #1, six tests).
@@ -78,6 +92,7 @@ hosted test. No hosted Actions result claimed by this local record.
 | --- | --- |
 | test_app.py | Local guards, OAuth state/exchange, provider pagination, strict extension filtering, escaping, failures. |
 | test_hosted.py | Hosted credential and host checks, configuration fails closed, CSRF and response controls. |
+| test_browser_grants.py | Connections, searches, scans and disconnects stay with the browser that connected. |
 | test_discovery.py | Approximate video ranking; provider selection and pagination; ID/path updates and deletion; partial errors; expired tokens, idle state and cross-browser continuation; entry and display caps; cursor validation, redirect policy and escaping. |
 
 ## A06 video search recovery
