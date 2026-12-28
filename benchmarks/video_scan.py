@@ -17,8 +17,9 @@ def measure(provider):
     client.get("/")
     with client.session_transaction() as session:
         csrf = session["csrf"]
+        browser = session["browser"]
     form = {"csrf": csrf, "gb": "5", "format": "mp4", "source": provider}
-    app.TOKENS[provider] = {"value": "synthetic", "expires": time.time() + 3600}
+    app.TOKENS[browser] = {provider: {"value": "synthetic", "expires": time.time() + 3600}}
     pages = 0
 
     def listing(*args, **kwargs):

@@ -34,8 +34,10 @@ class DiscoveryTests(unittest.TestCase):
         self.client.get("/")
         with self.client.session_transaction() as session:
             self.form = {"csrf": session["csrf"], "gb": "5", "format": ".MP4", "source": "all"}
+            self.browser = session["browser"]
+        self.grants = finder.TOKENS[self.browser] = {}
         for provider in finder.CLIENTS:
-            finder.TOKENS[provider] = {"value": "mock-" + provider, "expires": time.time() + 3600}
+            self.grants[provider] = {"value": "mock-" + provider, "expires": time.time() + 3600}
 
     def tearDown(self):
         finder.TOKENS.clear()
@@ -192,7 +194,14 @@ class DiscoveryTests(unittest.TestCase):
                 with other.session_transaction() as session:
                     form = {"csrf": session["csrf"]}
                 self.assertEqual(other.post("/videos", data=form).status_code, 409)
+                # Another browser's disconnect leaves this search alone.
                 self.assertEqual(other.post("/disconnect/dropbox", data=form).status_code, 302)
+                self.assertIsNotNone(finder.active_scan)
+                # A second tab shares the cookie, so its disconnect applies.
+                tab = finder.app.test_client()
+                with tab.session_transaction() as session:
+                    session.update(csrf=self.form["csrf"], browser=self.browser)
+                self.assertEqual(tab.post("/disconnect/dropbox", data=self.form).status_code, 302)
                 self.assertIsNone(finder.active_scan)
             finally:
                 finish.set()
@@ -333,7 +342,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_expired_connection_clears_previous_hits(self):
         with patch.object(finder, "api_json", return_value=dropbox(clip("expired.avi"), cursor="x")) as api:
             self.start(source="dropbox")
-            finder.TOKENS["dropbox"]["expires"] = 0
+            self.grants["dropbox"]["expires"] = 0
             result = self.advance()
             self.assertNotIn(b"expired.avi", result.data)
             self.assertIn(b"expired", result.data)

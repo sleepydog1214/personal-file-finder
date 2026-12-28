@@ -5,8 +5,8 @@ Check off only verified work and move shipped changes into the release ledger.
 
 ## Handoff
 
-PR #3 was manually deployed to Render. Recheck both the branch and live SHA
-before the next release. Start from a clean copy of the remote
+PR #11 (`56b6a05`) is recorded as manually deployed to Render on 2026-12-28.
+Recheck both the branch and live SHA before the next release. Start from a clean copy of the remote
 tip, not the original dirty deployment checkout. Preserve unrelated local edits.
 
 ## Alpha · now
@@ -36,9 +36,13 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
 - [ ] A07c [Release gates](releases.md#pr-11-release-window): inspect upstream
   logging with synthetic requests only, confirm owner access and rehearse rollback
   on authorized hosting. An open or green PR does not close these checks.
+- [x] A08 [Per-browser connections](tests.md#a08-per-browser-connections):
+  Copilot's PR #1 finding. Tested offline; not merged or deployed.
+- [ ] A08b **Next:** open the PR, pass CI, then release in a monitored window.
+  Ask the owner to connect in two browsers and confirm they are independent.
 - [x] B09a [Catalog SQL pilot](../catalog/README.md): synthetic lexical retrieval,
   source scoping, rollback, stale coverage and isolated deletion on PGlite.
-- [ ] B09b **Next:** implement a small fixture-only
+- [ ] B09b After the go-live gates: implement a small fixture-only
   Python importer/search with atomic checkpoint, stale revision rejection and
   measured footprint. Recheck price and privacy gates before provisioning.
 

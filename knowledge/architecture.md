@@ -6,7 +6,13 @@ Single owner, one Flask process and one Gunicorn worker. Jinja renders HTML.
 Local requests require loopback; hosted requests require the configured HTTPS
 host and owner authentication. POSTs require CSRF. OAuth uses state and PKCE;
 provider tokens live in the process, never in HTML. The session cookie is signed,
-not encrypted. Any browser authenticated as the owner can use the connected drives.
+not encrypted. It carries a random browser ID; tokens are stored in memory under
+that ID. A connection works only in the browser that made it, so each browser
+connects separately and the owner password alone does not open a connected drive.
+Tabs share a cookie and a connection. Clearing the cookie orphans the token until
+it expires; expired leftovers are dropped at the next successful connection.
+There is still one active video scan per process: starting one in another browser
+replaces it, but connecting or disconnecting there does not.
 This is **not** a multi-user system. Restarting loses sessions, tokens and scans.
 
 ## Two different searches
