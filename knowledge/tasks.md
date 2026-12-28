@@ -48,11 +48,13 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   [oracle](../benchmarks/search/INVENTORY.md) on seeded moves, rename storms,
   uncertain parents and exclusions. Measure memory, ingest and filtered search
   at 10k/100k. [Results](tests.md#b06-incremental-inventory). No hosting approval.
-- [ ] B07 Next offline search slice: fixture-only coverage and results screen.
-  Show partial, updating, stale and unavailable sources separately from zero
-  hits. Explain a match and its location; verify a mock open/download action
-  rechecks grant, visibility and revision. Test keyboard, phone and purge.
-  No real file URLs, cloud requests or app route. Keep B02 closed.
+- [x] B07 [Fixture results and actions](tests.md#b07-offline-results): show
+  coverage, location, evidence and alternative years. Check keyboard and narrow
+  layouts, revalidate mock actions and reject references after purge.
+- [ ] B08 Offline: allow either fixture source to pause, resume, rebuild or be
+  purged independently. Prove refreshed coverage, empty and all-unavailable
+  screens, cross-source isolation and removal of all staged and published data
+  after disconnect, including outstanding references. Keep B02 closed.
 
 ## Production
 

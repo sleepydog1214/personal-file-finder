@@ -36,8 +36,9 @@ only. PGlite is the throwaway SQL test host, not a Flask or production dependenc
 provider changes with filtered retrieval. [B06](tests.md#b06-incremental-inventory) compared a
 512-row worker with the whole-source reference. Keep the worker for further
 offline tests, not hosting: edits improved but first import and 100k process
-memory regressed. Next is B07 synthetic coverage, search results and mock
-actions. The persistence gate remains closed.
+memory regressed. [B07](tests.md#b07-offline-results) tested coverage,
+search evidence and simulated actions in a separate loopback viewer. Next:
+finish A04 browser cases and B08 offline recovery and purge controls. The persistence gate remains closed.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold

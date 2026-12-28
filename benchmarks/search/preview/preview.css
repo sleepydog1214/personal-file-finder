@@ -1,0 +1,59 @@
+* { box-sizing: border-box }
+:root { color: #1a332e; background: #f6f7f3; font: 100%/1.5 system-ui,sans-serif }
+body, h1, h2, h3, p, ul, ol { margin: 0 }
+main { margin: auto; max-width: 62rem; padding: 0 2rem 3rem }
+header, .brand, .sources, ul, .sources li, label, .examples, .actions { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap }
+header { justify-content: space-between; border-bottom: 1px solid #d3ddd5; padding: 1.3rem 0 }
+.brand { font-weight: 740; letter-spacing: -.03em; font-size: 1.12rem }
+.mark { background: #106450; width: 1.7rem; height: 1.17rem; border-radius: 3px; position: relative; margin-top: .18rem }
+.mark::before { content: ""; position: absolute; background: inherit; width: .8rem; height: .35rem; top: -.22rem; border-radius: 3px }
+.mark::after { content: ""; position: absolute; width: .62rem; height: .62rem; border: 2px solid white; border-radius: 50%; bottom: -.12rem; right: .12rem; background: #efac43 }
+.badge { color: #4e605b; font-size: .85rem; font-weight: 600 }
+h1 { margin: 2.25rem 0 .55rem; font: 500 clamp(2.5rem, 6vw, 3.7rem)/1.12 Georgia, serif; letter-spacing: -.045em }
+.intro { margin-bottom: 1rem; color: #50665f }
+h2 { font-size: 1.3rem; letter-spacing: -.025em; margin-bottom: .8rem }
+h3 { font-size: 1.07rem; letter-spacing: -.02em }
+button, input, select { font: inherit; color: inherit; border: 1px solid #bdcbc5; background: white; border-radius: .6rem; padding: .55rem .85rem; min-height: 44px }
+button, select { cursor: pointer; font-weight: 600 }
+button:hover, select:hover { background: #e6f1e9; border-color: #29745f }
+:focus-visible { outline: 3px solid #135baa; outline-offset: 3px }
+.search { display: flex; gap: .6rem }
+.search input { flex: 1; min-width: 0; font-size: 1.1rem; padding: .8rem 1.05rem }
+.primary { background: #126149; color: white; border-color: #126149; padding-inline: 1.6rem }
+.primary:hover { background: #104b3b }
+.examples { margin-top: .7rem; gap: .4rem }
+.examples button { color: #315f50; background: transparent; font-weight: 500; font-size: .9rem; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; padding: .3rem }
+.examples button:hover { color: #12322b; background: #e0ede7 }
+.sources { margin: 1.1rem 0 1.9rem; padding: .8rem 0; border-block: 1px solid #d6dfd9; font-size: .87rem }
+ul, ol { list-style: none; padding: 0 }
+ul { flex: 1 1 auto; gap: .8rem 1.5rem }
+.sources li { gap: .4rem; font-weight: 650 }
+.sources strong, label, .location, .reason, footer { color: #50665f; font-weight: 450 }
+.dot { border-radius: 50%; height: .55rem; width: .55rem; background: #af570c }
+.ready { background: #148559 }
+.notice, .warning { padding: .8rem 1rem; margin: .9rem 0; background: #d9eee4; border-left: 4px solid #137255 }
+.warning { color: #794013; background: #fcebcf; border-color: #bb661b }
+ol { display: grid; gap: .75rem }
+.file { display: grid; grid-template-columns: auto 1fr auto; gap: 1.1rem; align-items: center; padding: 1.3rem; background: white; border: 1px solid #d8e1db; border-radius: .85rem; overflow-wrap: anywhere }
+.icon { background: #e2ede5; color: #24624c; width: 3.35rem; min-height: 4.1rem; display: grid; place-items: center; font-size: .83rem; font-weight: 750; border-radius: .4rem; clip-path: polygon(0 0,66% 0,100% 27%,100% 100%,0 100%) }
+.document { color: #944313; background: #f9e7d9 }
+.movie { color: #3a5392; background: #e0e6f6 }
+.location { margin: .15rem 0 .45rem; font-size: .88rem }
+.reason, footer { margin-top: .45rem; font-size: .84rem }
+.actions { gap: .45rem; font-size: .91rem }
+.actions button:last-child { color: #115b44; background: #edf6f1 }
+footer { margin-top: 1.6rem }
+@media (max-width: 44rem) {
+  main { padding-inline: 1rem }
+  h1 { margin-top: 1.5rem }
+  .file { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .8rem; padding: 1rem }
+  .actions { grid-column: 1/-1 }
+  .actions button { flex: 1 }
+  .sources ul { flex-basis: 100%; gap: .45rem 1rem }
+  .primary { padding-inline: .95rem }
+  .icon { width: 2.6rem; min-height: 3.25rem }
+  label { flex-wrap: wrap; gap: .35rem }
+  .sources { gap: .65rem }
+  .sources label { flex: 1; min-width: 0 }
+  select { max-width: 100% }
+}
