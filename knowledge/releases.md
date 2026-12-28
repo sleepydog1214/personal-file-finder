@@ -78,6 +78,17 @@ in-memory connections, sessions and scans. Reconnect when prompted.
 [Render deploys](https://render.com/docs/deploys) · [Rollback](https://render.com/docs/rollbacks)
 · [Python version](https://render.com/docs/python-version) · [Logging](https://render.com/docs/logging)
 
+## A03d candidate and second service
+
+2026-12-28 Central, read-only Render check: `personal-file-finder-pgw1` was
+created in the owner's workspace and `56b6a05` is live there from render-hosting,
+with deploy on commit enabled. Its first deploy failed because HOSTED_BASE_URL was
+not an HTTPS origin; the next succeeded. Merging may now release to this service
+as well as the original one. The workspace has no Postgres instance.
+
+A03d adds two OneDrive content hosts, failure reasons in logs and a 25% size
+range. No new scope, setting, dependency or migration. Roll back to `56b6a05`.
+
 ## Prior checks
 
 **2026-12-28 (Central), A07 / B09a candidate:** PR #10 verified merged into the

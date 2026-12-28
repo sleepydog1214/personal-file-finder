@@ -31,7 +31,8 @@ count filter. Sizes are decimal GB, not GiB. Modified date is not recording date
 
 The finder lists metadata recursively in the selected drives, not video content.
 It temporarily holds video candidates and OneDrive folder information in the
-server process. The closest 100 recognized videos with known sizes are displayed.
+server process. Only recognized videos within 25% of the size you enter are
+listed, closest first, up to 100.
 A scan stops at 100,000 entries per provider and marks incomplete coverage.
 Large drives may take minutes. Pause after the current page, resume in the same
 tab, or use Continue search without JavaScript. A new scan replaces the previous

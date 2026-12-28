@@ -32,7 +32,8 @@ This is **not** a multi-user system. Restarting loses sessions, tokens and scans
   paths even if parent folders arrive later. An ellipsis denotes an unresolved
   path. Only the signed-in drive and accessible Dropbox namespace are covered.
   No assumptions about every shared folder, vault or organization.
-* Size is an integer number of bytes. Score = absolute difference from target
+* Size is an integer number of bytes. Skip videos more than 25% above or below
+  the target, inclusive of the limit. Score = absolute difference from target
   minus 5% of target for a matching format. Lower wins. Ties use distance,
   name and provider. Recognize common video extensions and Graph video MIME
   types; skip unknown sizes. Expose location, source, size difference and
@@ -99,7 +100,11 @@ Only lazy image requests use Dropbox get_thumbnail_v2 or Graph small thumbnails.
 Bound the response to 256 KiB and accept only JPEG/PNG signatures. Do not
 retrieve originals for previews. Do not follow API redirects with credentials.
 Validate Graph's HTTPS 302 and fetch the preview without a bearer or further
-redirects. For downloads, obtain a new Dropbox temporary link or Graph content
+redirects. Accept a preview that Graph returns directly; Microsoft plans to stop
+redirecting from April 2027, and downloads will need a new design by then.
+OneDrive hosts include microsoftpersonalcontent.com and svc.ms. A failed action
+logs provider, action and an HTTP code, error type or rejected registered domain,
+never a full host, link, ID or name. For downloads, obtain a new Dropbox temporary link or Graph content
 Location on click only. Redirect the browser to approved provider hosts. Never
 cache, persist or log signed links. They may remain usable after disconnect
 until provider expiry. No changes to cloud files, persistent index or workers.

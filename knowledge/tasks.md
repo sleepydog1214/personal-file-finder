@@ -18,6 +18,10 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   deletion fix with synthetic paging, moves and missing-parent regression tests.
 - [x] A03b Add lazy image previews, file and video downloads, metadata-only
   Dropbox fallback, bounded result handles and synthetic regression tests.
+- [ ] A03d [Preview hosts and size range](tests.md#a03d-previews-and-size-range):
+  fixed offline after the owner's report on the hosted site. **Next:** release,
+  then confirm OneDrive previews and a download, and read the failure reason
+  in the application log if one still fails.
 - [ ] A03c With owner consent, verify one expendable image and non-image per
   provider, missing previews, reconnect, download names and bytes in private.
 - [x] A04 [Synthetic keyboard and browser checks](tests.md#a04-manual-paging):

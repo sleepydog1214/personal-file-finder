@@ -215,7 +215,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_home_movies_wrong_extension_and_count(self):
         # Three distinct files with no matching title or requested extension.
         pages = [
-            dropbox(clip("001.AVI", 4_850_000_000), clip("large.zip"), clip("teaser.mp4", GB), cursor="opaque"),
+            dropbox(clip("001.AVI", 4_850_000_000), clip("large.zip"), clip("teaser.mp4", 4 * GB), cursor="opaque"),
             drive(movie("2", "002.avi", 5_100_000_000), next_page=GRAPH + "next"),
             dropbox(clip("003.Avi", 5_400_000_000)),
             drive({"id": "r", "root": {}, "folder": {}, "name": "root"},
@@ -373,6 +373,20 @@ class DiscoveryTests(unittest.TestCase):
         with patch.object(finder.time, "monotonic", return_value=scan["deadline"] + 1):
             self.assertEqual(self.advance().status_code, 409)
         self.assertIsNone(finder.active_scan)
+
+    def test_only_sizes_near_the_target_are_listed(self):
+        files = [clip("tiny.mp4", 10_000_000), clip("half.mp4", 37 * GB), clip("huge.mp4", 200 * GB),
+                 clip("low.mkv", 60 * GB), clip("high.avi", 90 * GB)]
+        with patch.object(finder, "api_json", return_value=dropbox(*files)):
+            page = self.start(source="dropbox", gb="75")
+        self.assertIn(b"2 of 2", page.data)
+        for name in (b"low.mkv", b"high.avi"):
+            self.assertIn(name, page.data)
+        for name in (b"tiny.mp4", b"half.mp4", b"huge.mp4"):
+            self.assertNotIn(name, page.data)
+        with patch.object(finder, "api_json", return_value=dropbox(files[0])):
+            page = self.start(source="dropbox", gb="75")
+        self.assertIn(b"No videos within 25% of 75 GB", page.data)
 
     def test_filter_source_and_top_100(self):
         files = [clip(f"take-{n:03d}.avi", 5 * GB + n) for n in reversed(range(105))]
