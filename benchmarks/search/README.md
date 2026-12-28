@@ -94,19 +94,24 @@ the listener through a tunnel or put real listings or private queries into it.
    2023**. The top five preserve the existing ranking, including weaker
    alternatives. The evidence is hand-written, not vision, OCR or tax analysis.
    Try **Reel** for a name-only hit. Check drive, folder, evidence and year.
-2. Choose an out-of-date, updating, paused or disconnected OneDrive and apply.
-   The ready drive still contributes. The PDF from the other year is a lead,
-   not confirmation. Search for **xylophone** with one and then both ready.
-   No matches on a subset must not imply both sources were checked.
-3. Open or Download performs a simulated eligibility check only. No file, signed
+2. With **Bowl of fruit** selected, **Pause** Dropbox. Open **More OneDrive
+   controls** and choose **Disconnect & clear**. Expect **Search unavailable**,
+   not an empty result. **Reconnect** OneDrive, then **Resume** Dropbox. The
+   same search should recover one match, then both.
+3. On either drive, **Start update** under the extra controls. Pause and resume
+   to finish from the saved page. Try **Rebuild** then **Finish**, or **Mark
+   out of date** then **Refresh**. Search for **xylophone** with one and then
+   both ready. A partial miss is not a complete miss.
+4. Open or Download performs a simulated eligibility check only. No file, signed
    redirect, attachment, preview bytes or original is generated. Try an old
    form after another search. A failed check refreshes the results.
-4. Run `npm test` for the two-source fixtures, replay and purge controls,
+5. Run `npm test` for the two-source fixtures, replay and purge controls,
    escaping, local form requests and stale action tests. The HTTP smoke test
    needs permission to bind an ephemeral IPv4 loopback port.
 
 The viewer uses one transient session for the whole process, not authentication
 or per-browser isolation. A new search or page load replaces its result set.
-Only generated drives are loaded. The scenario selector recreates the synthetic
-OneDrive grant when changed, not an actual provider retry. Staleness is an
-explicit fixture flag, not a measured synchronization age.
+Only generated drives are loaded. **Disconnect & clear** removes that sample
+drive's staged and published data. Reconnecting seeds a new sample connection.
+Drive controls rerun the last submitted query, not unsubmitted edits. Staleness
+is a fixture flag, not a measured synchronization age.

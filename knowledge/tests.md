@@ -99,8 +99,8 @@ owner consent. An anonymous request alone does not verify search behavior.
   separate run keyboard pause settled after the current page, then keyboard
   resume reached the same count. Results had no page overflow at 390 px.
   No live provider requests. The fixture was local, not a shipped test runner.
-- [ ] Advance manually without JavaScript. Test stale tabs, late folder paths,
-  partial failures on mobile and full keyboard navigation.
+- [x] [A04](#a04-manual-paging): keyboard paging without page scripts, stale
+  tabs, late folder paths and partial failures at narrow viewport widths.
 - [ ] With owner consent, connect Dropbox and OneDrive Personal separately, then
   both. Use already-known test files and compare the shown paths and sizes in
   each provider. A 5 GB file upload is not necessary.
@@ -240,5 +240,37 @@ uses a separate tiny catalog; do not treat its examples as evaluation queries.
 
 Synthetic evidence and a local browser only. No physical phone, screen reader,
 provider I/O, AI, real authorization, file transfer, service deployment or cost.
-No change to the alpha browser gate A04. B08 should test both drives unavailable
-and recovery through the viewer, not just the session and database contracts.
+
+## A04 manual paging
+
+2026-12-27 Central, merged PR #8 base. Local Flask video search with temporary
+mock providers and scripts blocked by a response policy. Using the keyboard at
+390 CSS px, a 5 GB search returned two candidates. A second scan in another tab
+expired the first tab's Continue form. At 320 px, continuing the newer scan
+resolved the missing OneDrive parent path. A simulated Dropbox failure showed
+incomplete coverage without hiding the two results; OneDrive finished. Tabbed
+through result actions without opening or downloading, then returned to search.
+No horizontal overflow observed. Local fixture only, not a real phone, assistive
+technology audit, signed-in test, provider request or live download.
+
+## B08 offline recovery
+
+2026-12-27 Central, based on merged PR #8. [Run the viewer](../benchmarks/search/README.md#b07-local-preview).
+35 Python tests and 41 Node tests (11 viewer tests) passed. JavaScript syntax,
+synthetic video DOM and whitespace checks passed. Ranking unchanged on 30 cases:
+metadata 0, described 24, hybrid 27. Not a measurement of personal files.
+
+- For both drives, interrupt a two-page update and resume at the saved page.
+  Check withheld results during rebuild, explicit staleness, refresh and recovery.
+- Disconnect with staged rows and an outstanding worker. Compare every source
+  table with the schema and assert zero rows for the old source and unchanged
+  rows for the peer. Reconnect with a fresh grant. Reject delayed writes, old
+  file actions and replayed control forms. These are logical deletion checks
+  in memory, not durable media erasure or provider revocation.
+- Loopback tests distinguish a complete miss, a partial miss and neither drive
+  available. At 320 CSS px, used the keyboard to pause Dropbox, disconnect
+  OneDrive, reconnect it and resume Dropbox. The same fruit search changed from
+  two matches to one, then unavailable, then one and two. No horizontal overflow.
+
+No AI or provider calls, hosting change or credential use. Next: A06 offline
+throttle, retry and cancel tests. Live file and consent checks are separate.

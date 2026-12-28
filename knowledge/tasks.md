@@ -20,13 +20,14 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   Dropbox fallback, bounded result handles and synthetic regression tests.
 - [ ] A03c With owner consent, verify one expendable image and non-image per
   provider, missing previews, reconnect, download names and bytes in private.
-- [ ] A04 **Next:** finish synthetic browser checks (see tests.md).
-  Check manual paging without JS, stale tabs, late paths and partial errors on narrow screens.
+- [x] A04 [Synthetic keyboard and browser checks](tests.md#a04-manual-paging):
+  manual paging without scripts, stale tabs, late paths and partial errors.
 - [ ] A05 Test the release candidate with the owner's existing grants on a private
   environment. Verify real provider payloads and consent, especially OneDrive
   Personal, Graph path reconstruction, and Dropbox list permissions. Record only
   pass/fail, timings and aggregate counts.
-- [ ] A06 Handle throttling with bounded backoff, provider-specific retry and cancel.
+- [ ] A06 **Next:** handle throttling with bounded backoff, provider-specific
+  retry and cancel using synthetic responses first.
   Test slow requests and disconnect during paging. Benchmark the 100k boundary.
 - [ ] A07 Automate offline tests on PRs, audit access logging and pin reviewed
   dependency versions. Smoke test the exact candidate and record rollback evidence.
@@ -51,10 +52,10 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
 - [x] B07 [Fixture results and actions](tests.md#b07-offline-results): show
   coverage, location, evidence and alternative years. Check keyboard and narrow
   layouts, revalidate mock actions and reject references after purge.
-- [ ] B08 Offline: allow either fixture source to pause, resume, rebuild or be
-  purged independently. Prove refreshed coverage, empty and all-unavailable
-  screens, cross-source isolation and removal of all staged and published data
-  after disconnect, including outstanding references. Keep B02 closed.
+- [x] B08 [Offline drive recovery](tests.md#b08-offline-recovery): independent
+  pause, resume, rebuild, stale refresh and disconnect. Verify partial, empty and
+  unavailable results, isolation, removal of staged and published data, and
+  rejection of old forms, references and workers after reconnect. B02 stays closed.
 
 ## Production
 

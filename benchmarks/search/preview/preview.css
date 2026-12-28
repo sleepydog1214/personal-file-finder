@@ -2,7 +2,7 @@
 :root { color: #1a332e; background: #f6f7f3; font: 100%/1.5 system-ui,sans-serif }
 body, h1, h2, h3, p, ul, ol { margin: 0 }
 main { margin: auto; max-width: 62rem; padding: 0 2rem 3rem }
-header, .brand, .sources, ul, .sources li, label, .examples, .actions { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap }
+header, .brand, .drive-row, .state, .options, .examples, .actions { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap }
 header { justify-content: space-between; border-bottom: 1px solid #d3ddd5; padding: 1.3rem 0 }
 .brand { font-weight: 740; letter-spacing: -.03em; font-size: 1.12rem }
 .mark { background: #106450; width: 1.7rem; height: 1.17rem; border-radius: 3px; position: relative; margin-top: .18rem }
@@ -13,9 +13,9 @@ h1 { margin: 2.25rem 0 .55rem; font: 500 clamp(2.5rem, 6vw, 3.7rem)/1.12 Georgia
 .intro { margin-bottom: 1rem; color: #50665f }
 h2 { font-size: 1.3rem; letter-spacing: -.025em; margin-bottom: .8rem }
 h3 { font-size: 1.07rem; letter-spacing: -.02em }
-button, input, select { font: inherit; color: inherit; border: 1px solid #bdcbc5; background: white; border-radius: .6rem; padding: .55rem .85rem; min-height: 44px }
-button, select { cursor: pointer; font-weight: 600 }
-button:hover, select:hover { background: #e6f1e9; border-color: #29745f }
+button, input { font: inherit; color: inherit; border: 1px solid #bdcbc5; background: white; border-radius: .6rem; padding: .55rem .85rem; min-height: 44px }
+button, summary { cursor: pointer; font-weight: 600 }
+button:hover { background: #e6f1e9; border-color: #29745f }
 :focus-visible { outline: 3px solid #135baa; outline-offset: 3px }
 .search { display: flex; gap: .6rem }
 .search input { flex: 1; min-width: 0; font-size: 1.1rem; padding: .8rem 1.05rem }
@@ -24,11 +24,17 @@ button:hover, select:hover { background: #e6f1e9; border-color: #29745f }
 .examples { margin-top: .7rem; gap: .4rem }
 .examples button { color: #315f50; background: transparent; font-weight: 500; font-size: .9rem; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; padding: .3rem }
 .examples button:hover { color: #12322b; background: #e0ede7 }
-.sources { margin: 1.1rem 0 1.9rem; padding: .8rem 0; border-block: 1px solid #d6dfd9; font-size: .87rem }
-ul, ol { list-style: none; padding: 0 }
-ul { flex: 1 1 auto; gap: .8rem 1.5rem }
-.sources li { gap: .4rem; font-weight: 650 }
-.sources strong, label, .location, .reason, footer { color: #50665f; font-weight: 450 }
+.sources { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 1.1rem 0 1.65rem }
+ol { list-style: none; padding: 0 }
+.drive { background: #eef2eb; border: 1px solid #d6dfd9; border-radius: .85rem; padding: 1rem 1rem .35rem; font-size: .93rem }
+.drive-row { justify-content: space-between; gap: .5rem }
+.drive-row b { font-size: 1.04rem }
+.state, .location, .reason, footer { color: #50665f; font-weight: 450 }
+.state { gap: .4rem; font-size: .89rem }
+.drive-row button { color: #115b44; min-width: 6rem }
+summary { color: #34584f; font-size: .86rem; min-height: 44px; padding: .7rem 0 }
+.options { gap: .4rem; padding-bottom: .6rem }
+.options button[value="purge"] { color: #932f24 }
 .dot { border-radius: 50%; height: .55rem; width: .55rem; background: #af570c }
 .ready { background: #148559 }
 .notice, .warning { padding: .8rem 1rem; margin: .9rem 0; background: #d9eee4; border-left: 4px solid #137255 }
@@ -49,11 +55,7 @@ footer { margin-top: 1.6rem }
   .file { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .8rem; padding: 1rem }
   .actions { grid-column: 1/-1 }
   .actions button { flex: 1 }
-  .sources ul { flex-basis: 100%; gap: .45rem 1rem }
+  .sources { grid-template-columns: 1fr; gap: .6rem }
   .primary { padding-inline: .95rem }
   .icon { width: 2.6rem; min-height: 3.25rem }
-  label { flex-wrap: wrap; gap: .35rem }
-  .sources { gap: .65rem }
-  .sources label { flex: 1; min-width: 0 }
-  select { max-width: 100% }
 }
