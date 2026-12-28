@@ -26,7 +26,8 @@ class SearchVideoControl(unittest.TestCase):
         left.dropbox_item({".tag": "file", "name": "archive.zip", "size": 5 * GB,
                            "path_lower": "/archive.zip"}, 5 * GB, "mp4")
         results, total = best_matches([left, right])
-        self.assertEqual(total, 30)
+        # 4.1 and 5.95 GB are within 25% of 5 GB; 0.2, 2.2 and 7 GB are not listed.
+        self.assertEqual(total, 18)
         self.assertEqual({r["name"] for r in results[:10]}, wanted)
         self.assertEqual({r["name"] for r in results[:3]}, {"Clip_00.AVI", "Clip_01.AVI", "Clip_02.AVI"})
         self.assertEqual({r["source"] for r in results[:5]}, {"Dropbox", "OneDrive"})

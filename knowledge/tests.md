@@ -41,6 +41,22 @@ Do not infer the next build version from a prior default. Install only reviewed
 wheels in a fresh environment. If the observed version changes, repeat both
 the root tests and the hosted smoke there before accepting the new build.
 
+## A03d previews and size range
+
+2026-12-28 Central, based on `56b6a05`. The owner reported no thumbnails, and
+0.01 GB files in a 75 GB search. Hosted logs (status and duration only) showed
+22 previews ending in 404 and two downloads in 502 after 0.4 to 1.4 s, so the
+provider was contacted and its answer rejected. The log cannot say which provider
+or why. OneDrive Personal's current content host was missing from the allowlist,
+which is a likely cause, not a confirmed one.
+
+New tests failed first, then passed: both newer OneDrive hosts for previews and
+downloads without forwarding the bearer, lookalike hosts refused, a preview
+returned without a redirect, private-free failure logs, and a 75 GB search that
+lists 60 and 90 GB but not 0.01, 37 or 200 GB. 51 Python tests passed. The older
+ranking control now counts 18 candidates, not 30; its top ten is unchanged.
+Not run: a live preview or download from either provider.
+
 ## A07 candidate checks
 
 Run in a clean virtual environment after installing requirements. In addition to

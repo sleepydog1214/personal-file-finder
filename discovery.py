@@ -9,6 +9,8 @@ FORMATS = frozenset("avi mp4 mov m4v mkv mpg mpeg wmv flv webm 3gp mts m2ts vob 
 GB = 1_000_000_000
 MAX_ENTRIES = 100_000
 RESULT_LIMIT = 100
+# A remembered size is rough, but a video far outside this range is noise.
+SIZE_RANGE_PERCENT = 25
 LABELS = {"dropbox": "Dropbox", "onedrive": "OneDrive"}
 
 
@@ -19,6 +21,8 @@ def video(name, size, target, preferred, mime=""):
     if not isinstance(size, int) or size < 0:
         return None
     distance = abs(size - target)
+    if distance * 100 > target * SIZE_RANGE_PERCENT:
+        return None
     # An exact format match is worth 5% of the target size, not a hard filter.
     bonus = target // 20 if preferred and ext == preferred else 0
     return {"name": name, "size": size, "distance": distance, "rank": distance - bonus,

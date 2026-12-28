@@ -200,6 +200,41 @@ class MediaTests(unittest.TestCase):
         self.assertIsNone(links.resolve(rows[0]["handle"], "browser", False))
         self.assertEqual(links.resolve(rows[2]["handle"], "browser", True), "2")
 
+    def test_current_onedrive_hosts_serve_previews_and_downloads(self):
+        key, = actions(self.query("onedrive", {"id": "x", "name": "pic.jpg"}))
+        for link in ("https://my.microsoftpersonalcontent.com/personal/a/download.aspx?tempauth=t",
+                     "https://eastus1-mediap.svc.ms/transform/thumbnail?provider=spo&t=t"):
+            with self.subTest(link=link), patch.object(finder, "build_opener") as build:
+                fetch = build.return_value.open
+                fetch.side_effect = [graph_redirect(link), io.BytesIO(JPEG), graph_redirect(link)]
+                self.assertEqual(self.client.get("/thumbnail/" + key).data, JPEG)
+                self.assertIsNone(fetch.call_args_list[1].args[0].get_header("Authorization"))
+                self.assertEqual(self.client.get("/download/" + key).location, link)
+        for link in ("https://microsoftpersonalcontent.com.evil.test/a", "https://evilsvc.ms/a"):
+            with self.assertRaises(ValueError):
+                media.provider_url("onedrive", link)
+
+    def test_graph_may_return_the_preview_without_a_redirect(self):
+        key, = actions(self.query("onedrive", {"id": "x", "name": "pic.jpg"}))
+        with patch.object(finder, "build_opener") as build:
+            build.return_value.open.side_effect = [io.BytesIO(JPEG)]
+            self.assertEqual(self.client.get("/thumbnail/" + key).data, JPEG)
+            build.return_value.open.side_effect = [io.BytesIO(b"<html>")]
+            self.assertEqual(self.client.get("/thumbnail/" + key).status_code, 404)
+
+    def test_failure_log_names_the_cause_without_private_values(self):
+        key, = actions(self.query("onedrive", {"id": "secret-id", "name": "secret.jpg"}))
+        denied = HTTPError("https://graph.microsoft.com/secret", 403, "secret", {}, io.BytesIO())
+        with patch.object(finder, "build_opener") as build, self.assertLogs("app", "WARNING") as log:
+            build.return_value.open.side_effect = [
+                graph_redirect("https://secret.files.untrusted.test/secret?sig=secret"), denied]
+            self.client.get("/thumbnail/" + key)
+            self.client.get("/download/" + key)
+        self.assertEqual([r.getMessage() for r in log.records], [
+            "File action failed: provider=onedrive action=thumbnail reason=host:untrusted.test",
+            "File action failed: provider=onedrive action=download reason=http:403"])
+        self.assertTrue(all(r.exc_info is None for r in log.records))
+
     def test_untrusted_redirects_fail_closed(self):
         for link in ("http://dl.dropboxusercontent.com/a", "https://dl.dropboxusercontent.com.evil.test/x",
                      "https://user@files.1drv.com/a", "https://evil.test\\@files.1drv.com/",

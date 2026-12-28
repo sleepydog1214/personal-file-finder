@@ -8,7 +8,7 @@ from http.client import IncompleteRead
 
 import media
 from recovery import AUTO_RETRIES, backoff
-from discovery import GB, LABELS, Listing, best_matches
+from discovery import GB, LABELS, SIZE_RANGE_PERCENT, Listing, best_matches
 from flask import Flask, Response, render_template, request
 
 
@@ -461,7 +461,7 @@ def render_scan(scan, connections):
         scan_timer.daemon = True
         scan_timer.start()
     template = "videos.html" if request.headers.get("X-Scan") == "page" else "index.html"
-    return render_template(template, scan=scan, labels=LABELS, more=more,
+    return render_template(template, scan=scan, labels=LABELS, more=more, size_range=SIZE_RANGE_PERCENT,
                            waits=waits, auto_wait=auto_wait, rows=rows, count=count,
                            query="", extension="", source=scan["source"], clients=CLIENTS,
                            connected={p: connected(p) for p in CLIENTS})
