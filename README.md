@@ -50,12 +50,14 @@ It does not delete files, disconnect your account or alter the other drive.
 Incomplete coverage does not mean the missing file is absent.
 
 For exact keyword search, the extension remains a strict filter. Its five-page
-limit applies only to that search. Keywords are sent to the chosen providers
-and may appear in browser history and HTTP access logs.
+limit applies only to that search. The browser sends keywords to Flask
+in a CSRF-protected form, not a search URL. Flask passes them to the chosen providers. Old keyword bookmarks return
+to the blank form. Provider requests still contain the terms. Don't log
+request bodies, OAuth callback URLs, file handles or redirect destinations.
 
 ## Setup
 
-Requires Python 3.9 or newer.
+Use Python 3.10 or newer (3.14 in CI) with the pinned requirements.
 
 ```sh
 python3 -m venv .venv
@@ -105,15 +107,30 @@ before each change. Run `mkdir -p scratch` for local temporary work; it is ignor
 .venv/bin/python -m unittest -v
 ```
 
-Tests mock provider responses and OAuth token exchange. Live provider setup and end-to-end authorization must be verified with your own registrations and consent.
+The [offline workflow](.github/workflows/offline.yml) runs on pull requests.
+See [test commands](knowledge/tests.md#a07-candidate-checks) for the local hosted
+smoke, entry limits, Node suites and temporary PostgreSQL contract. All tests
+use synthetic data; no cloud login or hosted database is needed.
 
+The [catalog candidate](catalog/README.md) tests metadata and keyword search
+in isolation. The running Flask app does not yet import personal files, analyze
+photos or connect to a permanent database.
 
 Microsoft Entra may require adding the 127.0.0.1 redirect URI via the application manifest (publicClient.redirectUris) rather than the portal UI.
+
+### Reviewing the hosted code in PyCharm
+
+A fresh clone normally opens the old local-only `master` branch. Fetch first,
+check `git status -sb`, and select the PR branch to test a candidate or
+`origin/render-hosting` to review merged hosted changes. Do not push to the
+deployment branch. Use the project interpreter directly or, in zsh, run
+`source .venv/bin/activate`. The Fish and C shell scripts are for other shells.
 
 ## Hosted single-user mode
 
 The default remains local-only. Hosted mode requires an HTTPS origin and HTTP Basic authentication. Anyone with the password can use the connected accounts, so use a unique, randomly generated ASCII secret of at least 32 characters and keep it out of the repository.
 
-On Render, use one worker: build with `pip install -r requirements.txt` and start with `gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app`. Set `HOSTED_MODE=1`, `HOSTED_BASE_URL` to the exact HTTPS service origin, and `HOSTED_PASSWORD` to the secret in Render's environment settings. The username is `owner`. The app fails to start if the origin or password is invalid.
+On Render, run from the repository root so Gunicorn reads `gunicorn.conf.py`.
+Use one worker: build with `pip install -r requirements.txt` and start with `gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app`. Set `HOSTED_MODE=1`, `HOSTED_BASE_URL` to the exact HTTPS service origin, and `HOSTED_PASSWORD` to the secret in Render's environment settings. The username is `owner`. The app fails to start if the origin or password is invalid.
 
 Register `<HOSTED_BASE_URL>/callback/dropbox` and `<HOSTED_BASE_URL>/callback/onedrive` with the respective provider apps and set the public client IDs. Hosted provider registration and consent must be verified separately. Tokens and sessions are in memory and disappear on restart or free-instance spin-down; reconnect after that.

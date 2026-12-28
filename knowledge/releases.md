@@ -8,6 +8,74 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+## PR 11 release window
+
+**Candidate only, 2026-12-28 Central.** The clean review used PR #11 against
+`render-hosting`, **not** the default `master`. [Offline evidence](tests.md#pr-11-preflight)
+does not authorize a release. No deployment, environment edit, SQL, credentials,
+provider requests, paid service or scope change is needed for this review.
+
+**Release note:** Old keyword bookmarks open a blank form. Re-enter the terms;
+the app does not forward the bookmarked query. New searches POST to /search.
+Existing URLs can still be present in history or proxy logs. Video search also
+gains PR #10's independent drive retry and cancellation. Restarting drops
+in-memory connections, sessions and scans. Reconnect when prompted.
+
+1. **Before merging:** compare GitHub base, reviewed head and Render live SHA
+   again. The last observed successful build was PR #3 (manual); GitHub had
+   already merged #10. Treat #4–#11 as the release range, not just the PR diff.
+   We found no subsequent build, deploy or skipped-commit event explaining the
+   gap. Verify the repository integration and branch in Render; do not assume
+   that automatic deploys either work or are safe to ignore. Obtain a monitored
+   window. Identify the last healthy deploy in the dashboard and confirm it
+   can be restored. Do not proceed without a recovery option.
+2. **Preflight:** require checks on the current head. Review the cumulative
+   diff. Confirm hosted origin, owner guard, existing callback registrations,
+   one worker, four threads, app root, requirements build and Gunicorn config.
+   Last build used the Render default Python 3.14.10 and Gunicorn 23; candidate
+   pins Gunicorn 27. Check the actual build output. Do not enable verbose access
+   logging. No database connection, catalog migration, Node service or new scope.
+3. **Promote once:** merge only during the approved window. Record the resulting
+   merge SHA, not the PR head. If Render starts a build, monitor it; do not send
+   a second trigger. If no matching deployment appears, compare the event feed,
+   repo authorization and branch tip. Only when explicitly cleared for manual
+   promotion, deploy the verified SHA, not a newer unreviewed tip. Stop on drift.
+4. **Verify:** require that exact commit live. An anonymous GET / must yield 401,
+   Basic challenge and no-store, not a public page. Check an owner login, the
+   clean form, old URL redirect and both searches with synthetic terms. Check
+   paging, pause/resume, cancel and disconnect. Verify provider results only
+   with owner consent and authorized fixtures. Check only synthetic markers in
+   application and upstream logs; never use personal query text or callback
+   codes. If request logs are unavailable, record the gap, not a privacy pass.
+5. **Abort/rollback:** stop on exposed access, broken authentication, startup
+   loops, sensitive logs or broken results. Do not submit actual queries.
+   Restore the prior known-good artifact using Render's Deploys page, check the
+   restored revision, owner gate and no-store again. Dashboard rollback disables
+   auto-deployment; leave it paused pending diagnosis. No database rollback.
+   Reverting #11 alone would retain #10 and would not restore #3. Correct the
+   tracked branch deliberately before resuming automated releases. Older builds
+   may send keyword searches by GET, so avoid private terms after rollback.
+
+[Render deploys](https://render.com/docs/deploys) · [Rollback](https://render.com/docs/rollbacks)
+· [Python version](https://render.com/docs/python-version) · [Logging](https://render.com/docs/logging)
+
+## Prior checks
+
+**2026-12-28 (Central), A07 / B09a candidate:** PR #10 verified merged into the
+tracked branch. Render reported PR #3 live at the read-only check. Auto deploy
+on commit was enabled despite this gap; treat merging as a potential production
+release. No Render change, migration, provider connection, AI call or purchase.
+[Local candidate checks](tests.md#a07-candidate-checks) include hosted-mode smoke.
+The web build moves from Gunicorn 23.x to a pinned 27.x with access logs off.
+Check the supported Python runtime and app-root config before any promotion.
+
+Rollback rehearsal: extracted the actual live PR #3 source into ignored scratch,
+installed its original requirements separately, passed 34 tests and Gunicorn's
+config check. Flask's hosted fixture returned 401 without login and 200/no-store
+with synthetic owner credentials. This proves source startup only, not recovery
+on Render. Keep the last known-good deploy until hosted checks pass. Reverting
+this PR restores keyword GET URLs. No live schema exists to undo.
+
 **2026-12-27 (Central), A06 candidate:** PR #9 verified merged on the tracked
 branch. Render still reported PR #3 live (read-only). The [video recovery
 changes](tests.md#a06-video-search-recovery) affect Flask and browser code,

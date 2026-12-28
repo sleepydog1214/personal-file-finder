@@ -19,8 +19,11 @@ check. PR #4 is a design only. Real provider behavior still needs owner consent.
 and the [offline runner](../benchmarks/search/INVENTORY.md). [B07 local search preview](../benchmarks/search/README.md#b07-local-preview)
 and [independent drive recovery](tests.md#b08-offline-recovery) use sample data only.
 [A06 video recovery](tests.md#a06-video-search-recovery) was tested on fixtures.
-Next: A07 offline CI and release preparation. Owner-authorized provider
-checks remain open. No real import or paid infrastructure.
+[A07](tests.md#pr-11-preflight) passed native PostgreSQL CI on the original PR #11
+head. Use the [release checklist](releases.md#pr-11-release-window) before merging:
+live and tracked code differ. Next: confirm candidate checks and a bounded synthetic
+catalog importer. Small database spend is acceptable when needed. No paid
+resource, retained personal data or new access was enabled.
 See the release ledger before any deployment.
 
 Use the repository as the source of truth. Check the working tree, GitHub base,

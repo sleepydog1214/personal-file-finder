@@ -44,7 +44,7 @@ class MediaTests(unittest.TestCase):
         else:
             page = {"value": [{"file": {}, **item} for item in items]}
         with patch.object(finder, "api_json", return_value=page) as api:
-            response = self.client.get("/", query_string={"q": "sample", "source": provider})
+            response = self.client.post("/search", data={"csrf": self.csrf, "q": "sample", "source": provider})
             self.assertEqual(api.call_count, 1)  # no bulk prefetch of file links
         self.assertEqual(response.status_code, 200)
         return response

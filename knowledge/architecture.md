@@ -11,7 +11,7 @@ This is **not** a multi-user system. Restarting loses sessions, tokens and scans
 
 ## Two different searches
 
-* GET / in app.py: the existing keyword search delegates to the provider indexes,
+* GET / renders the form. POST /search delegates keyword searches to provider indexes,
   then applies a strict extension filter. At most five pages per provider.
 * POST /videos: a size estimate and optional format hint start a new metadata
   scan. No filename, expected number of parts, file bytes, AI service or new
@@ -68,9 +68,17 @@ Repeat searches start over; benchmark before accepting database cost and
 longer retention of personal paths. See the [beta design](implementation-plan.md).
 
 Treat listings as untrusted. Escape text, restrict external links and pagination,
-reject API redirects, and never log raw provider errors. Keyword GET requests
-and OAuth callbacks may put sensitive data in upstream request logs. Audit
-logging before beta. Never turn on Flask debug mode on Render.
+reject API redirects, and never log raw provider errors. Search fields are CSRF-protected POST bodies.
+GET / with a query redirects to the clean form without dispatching a search.
+App exceptions record a static endpoint only, with no traceback. The direct
+local entry point suppresses Werkzeug's request logger. Launch Gunicorn from
+the repo root: access logs default off, with a status and duration only format
+if enabled. No admin control socket is needed. Never turn on debug mode.
+
+These controls do not erase historical logs or control a reverse proxy.
+OAuth callback query strings, expiring action paths, redirects, provider requests
+and search POST bodies remain sensitive. Keep them out of upstream logs,
+exceptions, traces and alerts. Do not export real request logs to this repo.
 
 ## File actions · alpha
 

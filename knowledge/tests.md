@@ -18,6 +18,60 @@ from the repository root (macOS/Linux; local mode, no credentials):
 .venv/bin/python -m benchmarks.video_scan onedrive
 ```
 
+## PR 11 preflight
+
+2026-12-28 Central. The local IDE clone started on master (PR #1, six tests).
+Used an isolated checkout from that clone and checked the exact GitHub PR head
+against the tracked base. The [original PR check](https://github.com/sleepydog1214/personal-file-finder/actions/runs/52350473286)
+passed, including the native PostgreSQL migration, rollback and synthetic search
+contract. That database was temporary and unrelated to the service.
+
+Local candidate code: 47 tests, pip consistency and hosted Gunicorn smoke passed
+on macOS Python 3.14.3 and separately on the last Render Python build patch
+(3.14.10). Verified status-only access log output using synthetic values.
+Node checks, paging controls, both 100k probes, 42 fixture tests and the 0/24/27
+out of 30 ranking baseline passed. No hosted provider or user data was used.
+The web service and database were not changed. No new public auth, proxy log,
+live drive, hosted rollback or deploy claim. The next commit changes CI and
+operator instructions only; verify its checks separately.
+
+The normal GitHub job requests Python 3.14, which can select different patches.
+Keep the extra hosted smoke in sync with the last successful Render build log.
+Do not infer the next build version from a prior default. Install only reviewed
+wheels in a fresh environment. If the observed version changes, repeat both
+the root tests and the hosted smoke there before accepting the new build.
+
+## A07 candidate checks
+
+Run in a clean virtual environment after installing requirements. In addition to
+the root tests above, use these on macOS/Linux with Node and npm installed:
+
+```sh
+.venv/bin/python -m pip check
+.venv/bin/python -m benchmarks.hosted_smoke
+node --check static/previews.js
+(cd benchmarks/search && npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run benchmark)
+bash benchmarks/postgres/check.sh  # requires pg_config and the server binaries; never run as root
+```
+
+2026-12-28 Central, based on merged PR #10. Clean environment: pinned Python
+3.14 stack installed from wheels, pip check passed. 47 Python tests passed.
+Legacy query URLs were redirected without calling a provider; missing and invalid
+CSRF rejected. Simulated provider exceptions emitted the endpoint alone.
+Loopback Gunicorn with one worker, four threads and synthetic credentials passed
+401, sign-in, no-store, invalid callback, expired download, CSRF and both forms.
+Even with access logging explicitly enabled, captured output contained the
+expected statuses but no fixture query, callback marker, result handle, password,
+authorization value, cookie or CSRF. No real registrations or network providers.
+This is not evidence for upstream logs, all HTTP parser errors or a hosted release.
+
+Synthetic video controls, JS syntax and both 100k entry checks passed. Clean npm
+install with scripts disabled, 42 Node tests passed including the SQL migration
+contract on PGlite. Benchmark unchanged at 0/24/27 hits out of 30 for metadata,
+descriptions and hybrid respectively. Local native initdb could not allocate
+shared memory in the sandbox; the native workflow step is required before any
+hosted test. No hosted Actions result claimed by this local record.
+
 ## Automated (synthetic; no provider login)
 
 | Suite | What it protects |

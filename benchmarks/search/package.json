@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=1 offline.test.js sync.test.js preview/preview.test.js",
+    "test": "node --test --test-concurrency=1 offline.test.js postgres.test.js sync.test.js preview/preview.test.js",
     "benchmark": "node benchmark.js",
     "compare": "node compare.js",
     "preview": "node preview/server.js"
