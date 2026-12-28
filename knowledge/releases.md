@@ -8,6 +8,12 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+**2026-12-27 (Central), B08:** Verified PR #8 merged on the tracked branch.
+Render still reported PR #3 live (read-only check). [Recovery controls](tests.md#b08-offline-recovery)
+are local only; [A04](tests.md#a04-manual-paging) used mock providers. No Flask,
+permissions, database service or deployment change. Stop the preview to discard
+the sample catalog. Revert the preview changes to return to the previous viewer.
+
 **2026-12-27 (Central), B07:** GitHub confirmed PR #7 merged on the tracked
 branch. Render still reported PR #3 live at this read-only check. The new
 preview runs separately on loopback and is not a web release. No paid resource,

@@ -308,6 +308,7 @@ content access, background tokens, external models, spending or a release.
 B05 and [B06](tests.md#b06-incremental-inventory) cover offline sync, not the
 entire S1 pilot. [B07](tests.md#b07-offline-results) connects fixture results to a
 local-only viewer. Actions simulate revalidation without returning a URL.
-Next: B08 synthetic coverage recovery, grant removal and full purge evidence.
+[B08](tests.md#b08-offline-recovery) adds independent recovery and disconnect
+checks to that viewer. This proves neither provider access nor AI review.
 Actual authorization, folder scope, log and privacy review, retention, budget
 and release gates remain closed. Do not wire disposable schemas to the service.

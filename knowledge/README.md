@@ -17,9 +17,9 @@ check. PR #4 is a design only. Real provider behavior still needs owner consent.
 
 **Search track:** [S0 retrieval and S1 inventory evidence](tests.md#s1-offline-inventory)
 and the [offline runner](../benchmarks/search/INVENTORY.md). [B07 local search preview](../benchmarks/search/README.md#b07-local-preview)
-and [test evidence](tests.md#b07-offline-results). Next: A04 browser checks
-and B08 offline recovery and purge controls. No real import or paid
-infrastructure. The existing alpha browser checks are still open.
+and [independent drive recovery](tests.md#b08-offline-recovery) use sample data only.
+Next: A06 synthetic throttling, retry and cancellation. Owner-authorized provider
+checks remain open. No real import or paid infrastructure.
 See the release ledger before any deployment.
 
 Use the repository as the source of truth. Check the working tree, GitHub base,

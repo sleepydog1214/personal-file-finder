@@ -37,8 +37,11 @@ provider changes with filtered retrieval. [B06](tests.md#b06-incremental-invento
 512-row worker with the whole-source reference. Keep the worker for further
 offline tests, not hosting: edits improved but first import and 100k process
 memory regressed. [B07](tests.md#b07-offline-results) tested coverage,
-search evidence and simulated actions in a separate loopback viewer. Next:
-finish A04 browser cases and B08 offline recovery and purge controls. The persistence gate remains closed.
+search evidence and simulated actions in a separate loopback viewer.
+[B08](tests.md#b08-offline-recovery) exercised each drive independently, including
+clearing one during an update. [A04](tests.md#a04-manual-paging) covered the
+manual video workflow. Next: A06 throttling, retry and cancellation on fixtures.
+The persistence gate remains closed.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat
 queries after indexing. First try a bounded in-memory metadata catalog. If cold

@@ -14,6 +14,12 @@ function reason(hit) {
 export function createSession(db, handles, stale = new Set(), clock = Date.now) {
   const tickets = new Map();
   return {
+    forget(grant) {
+      for (const [ref, ticket] of tickets) {
+        if (ticket.grant === grant) tickets.delete(ref);
+      }
+    },
+
     async search(query) {
       tickets.clear();
       const {coverage, rows} = await find(db, handles, query, 'hybrid', stale);

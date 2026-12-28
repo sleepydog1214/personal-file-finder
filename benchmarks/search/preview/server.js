@@ -3,16 +3,15 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {openCatalog} from '../catalog.js';
-import {fixtures, states} from './fixtures.js';
-import {createSession} from './session.js';
+import {fixtures} from './fixtures.js';
 import {page} from './page.js';
 
 const css = readFileSync(new URL('./preview.css', import.meta.url), 'utf8');
 export async function startPreview() {
   const db = await openCatalog();
   const demo = await fixtures(db).catch(async error => { await db.close(); throw error; });
-  const session = createSession(db, demo.handles, demo.stale);
-  let phase = 'complete', query = 'Bowl of fruit', busy = false;
+  const {session, versions} = demo;
+  let query = 'Bowl of fruit', busy = false;
   const host = () => '127.0.0.1:' + server.address().port;
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -46,19 +45,25 @@ export async function startPreview() {
           const ok = await session.act(form.get('ref'), action);
           notice = ok ? (action === 'open' ? 'Open' : 'Download') + ' simulated. Access verified; no file transferred.'
             : 'File changed or access expired. Review the refreshed results.';
+        } else if (form.has('drive')) {
+          const drive = form.get('drive');
+          const change = form.get('change');
+          if (!versions.has(drive) || !change) return reject(400);
+          if (versions.get(drive) !== form.get('version')) {
+            notice = 'Drive status changed. Review the current controls and try again.';
+          } else if (!await demo.simulate(drive, change)) return reject(400);
+          else if (change === 'purge') notice = 'Disconnected and cleared the local sample index for ' +
+            (drive === 'dropbox' ? 'Dropbox.' : 'OneDrive.');
         } else {
-          const next = form.get('phase');
-          if (!states.includes(next)) return reject(400);
+          if (form.has('phase') || form.has('change') || form.has('version')) return reject(400);
           const term = (form.get('example') ?? form.get('query') ?? '').trim();
           if (term.length > 120) return reject(400);
           query = term;
           if (!/[a-z0-9]/i.test(term)) notice = 'Enter a file name or description to search.';
-          await demo.simulate(next);
-          phase = next;
         }
       }
       const result = await session.search(query);
-      res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(page({query, phase, result, notice}));
+      res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(page({query, versions, result, notice}));
     } catch {
       reject(500);
     } finally {

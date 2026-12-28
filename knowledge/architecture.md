@@ -119,3 +119,17 @@ actions consume the reference, check a five-minute deadline and the current
 grant, freshness, searchable row, path and revision. They return a yes/no answer
 only. Excluded, missing or stale rows fail closed, including a rename with the
 same content revision. This does not authorize using the live media helpers.
+
+### B08 independent fixture recovery
+
+Each drive form has a separate random version. Validate it and the operation
+against the current coverage before making a change. Rotate it after success,
+so a stale disconnect cannot delete a reconnected drive. A transition forgets
+that grant's mock actions. Rendering the results replaces the whole result set.
+
+Updates use the incremental runner with two generated pages. Pause preserves a
+continuation; resume finishes it. Reset hides the previous inventory until a
+rebuild finishes. Disconnect clears source rows and leaves a disconnected slot;
+reconnect seeds a new grant even for identical sample IDs. The last submitted
+query survives transitions. Zero ready drives means unavailable, never an empty
+search. Staleness and interruption are simulated, not timers or provider calls.
