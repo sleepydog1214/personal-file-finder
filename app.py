@@ -3,7 +3,11 @@ import os
 import re
 from threading import Lock, Timer
 
+import math
+from http.client import IncompleteRead
+
 import media
+from recovery import AUTO_RETRIES, backoff
 from discovery import GB, LABELS, Listing, best_matches
 from flask import Flask, Response, render_template, request
 
@@ -36,7 +40,10 @@ app.secret_key = secrets.token_bytes(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 TOKENS = {}
 # One active search for the single owner. Never put provider cursors in cookies.
+# Page lock rejects concurrent submissions. State lock protects grants and
+# publication, but is never held across a provider request.
 scan_lock = Lock()
+state_lock = Lock()
 active_scan = None
 scan_timer = None
 SCAN_IDLE_SECONDS = 900
@@ -119,14 +126,15 @@ def callback(provider):
         req = Request(TOKEN_URLS[provider], data=urlencode(data).encode(), headers={"Content-Type": "application/x-www-form-urlencoded"})
         with urlopen(req, timeout=20) as response:
             token = json.load(response)
-        clear_scan()
-        scopes = (token.get("scope", pending.get("scope")) or "").split()
-        TOKENS[provider] = {
-            "value": token["access_token"],
-            "expires": time.time() + max(0, int(token.get("expires_in", 3600)) - 30),
-            "content": provider == "onedrive" or "files.content.read" in scopes,
-            "links": media.ResultLinks(),
-        }
+        with state_lock:
+            clear_scan()
+            scopes = (token.get("scope", pending.get("scope")) or "").split()
+            TOKENS[provider] = {
+                "value": token["access_token"],
+                "expires": time.time() + max(0, int(token.get("expires_in", 3600)) - 30),
+                "content": provider == "onedrive" or "files.content.read" in scopes,
+                "links": media.ResultLinks(),
+            }
         session["notice"] = provider.title() + " connected for this session."
     except (HTTPError, URLError, ValueError, KeyError, OSError):
         session["notice"] = "Connection failed. Check app registration and try again."
@@ -136,8 +144,9 @@ def callback(provider):
 def disconnect(provider):
     if provider not in CLIENTS:
         abort(404)
-    clear_scan()
-    TOKENS.pop(provider, None)
+    with state_lock:
+        clear_scan()
+        TOKENS.pop(provider, None)
     return redirect(url_for("index"))
 
 def search_dropbox(query):
@@ -297,7 +306,7 @@ def clear_scan():
 
 
 def expire_scan(scan_id, deadline):
-    with scan_lock:
+    with scan_lock, state_lock:
         if active_scan and active_scan["id"] == scan_id and active_scan["deadline"] == deadline:
             clear_scan()
 
@@ -316,10 +325,12 @@ def videos():
         scan_lock.release()
 
 
-def video_results():
-    global active_scan, scan_timer
+def select_scan():
+    global active_scan
     continuation = request.form.get("scan")
     if continuation is None:
+        if "cancel" in request.form or "retry" in request.form:
+            return "Missing search.", 400
         size = request.form.get("gb", "").strip()
         preferred = request.form.get("format", "").strip().lstrip(".").casefold()
         source = request.form.get("source", "all")
@@ -341,25 +352,85 @@ def video_results():
             or (continuation is not None and continuation != scan["id"])):
         return "Search expired. Start another search.", 409
 
-    connections = TOKENS.copy()
+    actions = [(key, value) for key in ("retry", "cancel") for value in request.form.getlist(key)]
+    if actions:
+        if len(actions) != 1:
+            return "Choose one drive action.", 400
+        action, provider = actions[0]
+        item = next((x for x in scan["listings"] if x.provider == provider and x.pending), None)
+        if not item or (action == "retry" and not item.manual_retry):
+            return "Drive action expired. Review search progress.", 409
+        if action == "cancel":
+            item.discard("Cancelled")
+        elif time.monotonic() >= item.retry_at:
+            item.manual_retry = False
+            item.status = "Searching"
+    return scan
+
+
+def advance_drive(listing, entry, scan):
+    # Cooldown follows this connection, even across cancel and a new search.
+    listing.retry_at = max(listing.retry_at, entry.get("video_retry_at", 0))
+    remaining = listing.retry_at - time.monotonic()
+    if remaining >= SCAN_IDLE_SECONDS:
+        listing.status = "Incomplete: wait exceeds search lifetime. Try again later."
+        return
+    if remaining > 0 or listing.status != "Searching":
+        return
+    try:
+        listing.advance(scan_page, entry["value"], scan["target"], scan["preferred"])
+    except (URLError, ValueError, KeyError, OSError, TypeError, AttributeError, IncompleteRead) as error:
+        delay = backoff(error, listing.failures)
+        if delay is None:
+            listing.status = "Incomplete: check permissions and reconnect"
+            return
+        listing.failures += 1
+        listing.retry_at = entry["video_retry_at"] = time.monotonic() + delay
+        if delay >= SCAN_IDLE_SECONDS:
+            listing.status = "Incomplete: wait exceeds search lifetime. Try again later."
+        elif listing.failures > AUTO_RETRIES:
+            listing.manual_retry = listing.failures == AUTO_RETRIES + 1
+            listing.status = ("Incomplete: automatic retries stopped" if listing.manual_retry
+                              else "Incomplete: retry failed. Try again later.")
+
+
+def video_results():
+    with state_lock:
+        scan = select_scan()
+        if not isinstance(scan, dict):
+            return scan
+        connections = TOKENS.copy()
+
+    # Control requests do not implicitly advance the other drive.
     for listing in scan["listings"]:
         provider = listing.provider
-        if not connected(provider):
-            listing.status = "Not connected or expired"
-            listing.matches.clear()
-            listing.folders.clear()
-            listing.cursor = ""
-        elif listing.status == "Searching":
-            try:
-                listing.advance(scan_page, TOKENS[provider]["value"], scan["target"], scan["preferred"])
-            except (URLError, ValueError, KeyError, OSError, TypeError, AttributeError):
-                listing.status = "Incomplete: check permissions and reconnect"
+        if "cancel" in request.form or request.form.get("retry", provider) != provider:
+            continue
+        if active_scan is not scan:
+            return "Connections changed. Start another search.", 409
+        if listing.pending and provider in connections and connected(provider):
+            advance_drive(listing, connections[provider], scan)
 
-    if active_scan is not scan:
-        return "Connections changed. Start another search.", 409
+    with state_lock:
+        if active_scan is not scan:
+            return "Connections changed. Start another search.", 409
+        for item in scan["listings"]:
+            if item.status != "Cancelled" and not connected(item.provider):
+                item.discard("Not connected or expired")
+        return render_scan(scan, connections)
+
+
+def render_scan(scan, connections):
+    global scan_timer
     rows, count = best_matches(scan["listings"])
     prepare_results(rows, connections)
-    more = any(item.status == "Searching" for item in scan["listings"])
+    now = time.monotonic()
+    waits = {item.provider: math.ceil(max(0, item.retry_at - now))
+             for item in scan["listings"] if item.pending}
+    # Work on ready drives first. No polling when only manual choices remain.
+    auto_wait = min((waits[item.provider] for item in scan["listings"]
+                     if item.status == "Searching"), default=None)
+    more = bool(waits)
     if not more:
         clear_scan()
     else:
@@ -370,7 +441,8 @@ def video_results():
         scan_timer.daemon = True
         scan_timer.start()
     template = "videos.html" if request.headers.get("X-Scan") == "page" else "index.html"
-    return render_template(template, scan=scan, labels=LABELS, more=more, rows=rows, count=count,
+    return render_template(template, scan=scan, labels=LABELS, more=more,
+                           waits=waits, auto_wait=auto_wait, rows=rows, count=count,
                            query="", extension="", source=scan["source"], clients=CLIENTS,
                            connected={p: connected(p) for p in CLIENTS})
 

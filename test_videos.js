@@ -1,54 +1,105 @@
-// Exercise the progressive form client without a browser, network or credentials.
+// Exercise the actual progressive client with deterministic timers and no browser.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-async function scenario(pause, fail) {
-  let current, calls = 0, error = "";
-  const form = () => {
-    const button = {};
-    return {action: "/videos", querySelector: () => button, replaceWith: msg => { error = msg; }};
+function harness(steps) {
+  let current, timer = null, error = "";
+  const requests = [];
+  function section(wait) {
+    const button = wait === null ? null : {};
+    const form = wait === "done" ? null : {
+      action: "/videos", dataset: wait === null ? {} : {wait: String(wait)},
+      querySelector: () => button, replaceWith: msg => { error = msg; }
+    };
+    return {form, button, contains: () => false, replaceWith: next => { current = next; }};
+  }
+  current = section(steps.shift());
+  const document = {
+    getElementById: id => id === "continue-scan" ? current.form : current,
+    querySelector: () => ({})
   };
-  current = form();
-  const document = {getElementById: id => id === "continue-scan" ? current :
-    {replaceWith: section => { current = section.querySelector("form"); }}};
   class DOMParser {
     parseFromString() {
-      const next = calls === 3 ? null : form();
-      return {getElementById: id => id === "video-results" && {
-        querySelector: selector => selector === "form" ? next : next.querySelector("button")
-      }};
+      const next = section(steps.shift());
+      return {getElementById: id => id === "video-results" && next};
     }
   }
+  class FormData extends Map { constructor() { super(); } append(name, value) { this.set(name, value); } }
   async function fetch(url, options) {
     assert.equal(url, "/videos");
     assert.equal(options.method, "POST");
     assert.equal(options.headers["X-Scan"], "page");
-    ++calls;
-    if (pause && calls === 1) current.onsubmit({preventDefault() {}});
-    return {ok: !fail, text: async () => ""};
+    requests.push([...options.body]);
+    return {ok: steps[0] !== "error", text: async () => ""};
   }
-  await vm.runInNewContext(fs.readFileSync("static/videos.js", "utf8"),
-                           {document, fetch, DOMParser, FormData: class {}});
-  if (fail) {
-    assert.match(error, /interrupted/);
-    assert.equal(calls, 1);
-    return;
+  function setTimeout(callback, ms) {
+    assert.ok(!timer);
+    return timer = {callback, ms};
   }
-  if (pause) {
-    assert.equal(calls, 1);
-    assert.equal(current.querySelector("button").textContent, "Resume search");
-    current.onsubmit({preventDefault() {}});
-    await new Promise(resolve => setImmediate(resolve));
+  function clearTimeout(handle) {
+    if (handle === timer) timer = null;
   }
-  assert.equal(calls, 3);
-  assert.equal(current, null);
-  assert.equal(error, "");
+  const started = vm.runInNewContext(fs.readFileSync("static/videos.js", "utf8"),
+    {document, fetch, DOMParser, FormData, setTimeout, clearTimeout});
+  return {
+    started, requests, get current() { return current; }, get error() { return error; },
+    get timer() { return timer; },
+    submit(name, value) {
+      current.form.onsubmit({preventDefault() {}, submitter: name ? {name, value} : current.button});
+    },
+    fire() { const pending = timer; timer = null; return pending.callback(); }
+  };
 }
 
+const settle = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
-  await scenario(false, false);
-  await scenario(true, false);
-  await scenario(false, true);
-  console.log("Automatic paging, pause/resume and interruption passed (synthetic DOM).");
+  const basic = harness([0, 0, 0, "done"]);
+  await basic.started;
+  assert.equal(basic.requests.length, 3);
+  assert.equal(basic.current.form, null);
+  const paused = harness([0, 0, 0, "done"]);
+  paused.submit();
+  await paused.started;
+  assert.equal(paused.requests.length, 1);
+  assert.equal(paused.current.button.textContent, "Resume search");
+  paused.submit();
+  await settle();
+  assert.equal(paused.requests.length, 3);
+
+  const failed = harness([0, "error"]);
+  await failed.started;
+  assert.match(failed.error, /interrupted/);
+  assert.equal(failed.requests.length, 1);
+
+  const waiting = harness([12, 5, "done"]);
+  assert.equal(waiting.timer.ms, 12000);
+  assert.equal(waiting.requests.length, 0);
+  waiting.submit();
+  assert.equal(waiting.timer, null);
+  waiting.submit();
+  await settle();
+  assert.equal(waiting.timer.ms, 5000);
+  await waiting.fire();
+  assert.equal(waiting.requests.length, 2);
+
+  const cancelled = harness([30, "done"]);
+  cancelled.submit("cancel", "dropbox");
+  await settle();
+  assert.equal(cancelled.timer, null);
+  assert.deepEqual(cancelled.requests, [[["cancel", "dropbox"]]]);
+
+  const slow = harness([0, 0, "done"]);
+  slow.submit("cancel", "onedrive");
+  assert.equal(slow.requests.length, 1);
+  await slow.started;
+  assert.deepEqual(slow.requests, [[], [["cancel", "onedrive"]]]);
+
+  const manual = harness([null, "done"]);
+  assert.equal(manual.requests.length, 0);
+  assert.equal(manual.timer, null);
+  manual.submit("retry", "dropbox");
+  await settle();
+  assert.deepEqual(manual.requests, [[["retry", "dropbox"]]]);
+  console.log("Paging, pause/resume, interruption, cooldown, cancellation and manual retry passed (synthetic DOM).");
 })().catch(error => { console.error(error); process.exitCode = 1; });

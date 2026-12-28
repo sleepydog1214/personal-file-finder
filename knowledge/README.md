@@ -18,7 +18,8 @@ check. PR #4 is a design only. Real provider behavior still needs owner consent.
 **Search track:** [S0 retrieval and S1 inventory evidence](tests.md#s1-offline-inventory)
 and the [offline runner](../benchmarks/search/INVENTORY.md). [B07 local search preview](../benchmarks/search/README.md#b07-local-preview)
 and [independent drive recovery](tests.md#b08-offline-recovery) use sample data only.
-Next: A06 synthetic throttling, retry and cancellation. Owner-authorized provider
+[A06 video recovery](tests.md#a06-video-search-recovery) was tested on fixtures.
+Next: A07 offline CI and release preparation. Owner-authorized provider
 checks remain open. No real import or paid infrastructure.
 See the release ledger before any deployment.
 

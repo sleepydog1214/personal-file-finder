@@ -10,6 +10,14 @@ git check-ignore -v scratch/example.tmp
 git diff --check
 ```
 
+For the optional local alpha size probe, run each drive in a new process
+from the repository root (macOS/Linux; local mode, no credentials):
+
+```sh
+.venv/bin/python -m benchmarks.video_scan dropbox
+.venv/bin/python -m benchmarks.video_scan onedrive
+```
+
 ## Automated (synthetic; no provider login)
 
 | Suite | What it protects |
@@ -17,6 +25,33 @@ git diff --check
 | test_app.py | Local guards, OAuth state/exchange, provider pagination, strict extension filtering, escaping, failures. |
 | test_hosted.py | Hosted credential and host checks, configuration fails closed, CSRF and response controls. |
 | test_discovery.py | Approximate video ranking; provider selection and pagination; ID/path updates and deletion; partial errors; expired tokens, idle state and cross-browser continuation; entry and display caps; cursor validation, redirect policy and escaping. |
+
+## A06 video search recovery
+
+2026-12-27 Central, based on merged PR #9. Synthetic fixtures only.
+
+- Python: 45 passed, including transient versus terminal errors, retry hints,
+  exact continuation replay, cooldown across restart of a search, a bounded
+  manual retry and progress resetting the budget. Verified owner/CSRF checks,
+  single-drive cleanup, concurrent page rejection and disconnect while a mock
+  read was blocked. The old response returned 409 without reading the peer.
+- Node: syntax and synthetic form harness passed (pause while waiting, resume,
+  automatic paging, queued cancel, interrupted transport and manual retry).
+  Unchanged offline search suite: 41 passed; ranking hits on 30 cases: 0
+  metadata, 24 described, 27 hybrid.
+- Loopback browser with mock listings: a 5 GB search got a 45-second Dropbox
+  throttle. OneDrive finished. Pause, keyboard resume and keyboard cancellation
+  during the wait left both OneDrive matches, removing the one Dropbox match.
+  Did not open or download any result.
+- Boundary probe: 101 simulated pages per drive, 1,000 entries per page then a
+  single extra record. Both reported incomplete at exactly 100,000 checked,
+  with 1,000 video matches each and no retained active scan. Local macOS,
+  Python 3.14.3, Flask test client: Dropbox 0.166 s / 45.70 MiB process peak
+  RSS; OneDrive 0.222 s / 46.48 MiB. Single runs, no network latency or real
+  path depth. Not a worst case, Render sizing estimate or provider throughput.
+
+No live throttling, consent, physical device, restart, deployment or rollback
+test. Next: A07 offline automation. The live checks below remain separate.
 
 **Regression case:** search for a 5 GB video with a suggested MP4 extension,
 no title and an unreliable count. Two mock drives return three differently

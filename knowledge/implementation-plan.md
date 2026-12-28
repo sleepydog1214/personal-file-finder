@@ -40,7 +40,8 @@ memory regressed. [B07](tests.md#b07-offline-results) tested coverage,
 search evidence and simulated actions in a separate loopback viewer.
 [B08](tests.md#b08-offline-recovery) exercised each drive independently, including
 clearing one during an update. [A04](tests.md#a04-manual-paging) covered the
-manual video workflow. Next: A06 throttling, retry and cancellation on fixtures.
+manual video workflow. [A06](tests.md#a06-video-search-recovery) verifies transient
+failure recovery with mock listings. Next: A07 offline CI and release preparation.
 The persistence gate remains closed.
 
 Benchmark 10k and 100k synthetic items; target under two seconds for repeat

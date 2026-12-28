@@ -4,14 +4,27 @@
     {% for listing in scan.listings %}
     <p class="message{% if listing.status not in ('Searching', 'Complete') %} warning{% endif %}">
       <strong>{{ labels[listing.provider] }}</strong> · {{ listing.status }} · {{ "{:,}".format(listing.checked) }} entries checked
+      {% if listing.pending %}
+        {% set wait = waits[listing.provider] %}
+        {% if wait %}
+          <br>{% if listing.manual_retry %}Wait {{ wait }} s before retrying.{% else %}Drive temporarily busy. Next attempt in {{ wait }} s.{% endif %}
+        {% endif %}
+        <span class="drive-actions">
+          {% if listing.manual_retry %}
+            <button form="continue-scan" name="retry" value="{{ listing.provider }}">Retry {{ labels[listing.provider] }}</button>
+          {% endif %}
+          <button class="secondary" form="continue-scan" name="cancel" value="{{ listing.provider }}">Cancel {{ labels[listing.provider] }}</button>
+        </span>
+      {% endif %}
     </p>
     {% endfor %}
   </div>
   {% if more %}
-  <form method="post" action="{{ url_for('videos') }}#video-results" id="continue-scan">
+  <form method="post" action="{{ url_for('videos') }}#video-results" id="continue-scan"{% if auto_wait is not none %} data-wait="{{ auto_wait }}"{% endif %}>
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
     <input type="hidden" name="scan" value="{{ scan.id }}">
-    <button>Continue search</button>
+    {% if auto_wait is not none %}<button>Continue search</button>{% endif %}
+    <small class="muted">Cancel removes that drive’s results after the current page. Inactive searches expire after 15 minutes.</small>
   </form>
   {% endif %}
   {% if rows %}
@@ -28,8 +41,8 @@
         <td class="action">{{ download(row) }}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
-  {% elif more %}<p>No candidates yet. More folders remain to be checked.</p>
-  {% elif scan.listings|rejectattr('status','equalto','Complete')|list %}<p>Search incomplete. Check connections and start again.</p>
+  {% elif more %}<p>No candidates yet. Search coverage is incomplete.</p>
+  {% elif scan.listings|rejectattr('status','equalto','Complete')|list %}<p>Search incomplete. Review drive status before searching again.</p>
   {% else %}<p>No recognized videos with a known size were found in the selected drives.</p>{% endif %}
   <p><a href="{{ url_for('index') }}">Back to search</a></p>
 </section>

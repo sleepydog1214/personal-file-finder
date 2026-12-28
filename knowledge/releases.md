@@ -8,6 +8,13 @@
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
+**2026-12-27 (Central), A06 candidate:** PR #9 verified merged on the tracked
+branch. Render still reported PR #3 live (read-only). The [video recovery
+changes](tests.md#a06-video-search-recovery) affect Flask and browser code,
+unlike the standalone preview. Not deployed. No additional scope, migration,
+service or spend. For a future rollback, redeploy the recorded prior known-good
+build; in-memory searches and grants are lost on restart. Rollback not rehearsed.
+
 **2026-12-27 (Central), B08:** Verified PR #8 merged on the tracked branch.
 Render still reported PR #3 live (read-only check). [Recovery controls](tests.md#b08-offline-recovery)
 are local only; [A04](tests.md#a04-manual-paging) used mock providers. No Flask,
