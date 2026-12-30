@@ -5,8 +5,9 @@
 | 0.1.0-alpha (baseline label, not a Git tag) | Live at takeover | Render reported the `02907a9` (personal OneDrive endpoint fix) live on render-hosting. Existing eight offline tests passed. Cloud login and file coverage not independently verified. |
 | 0.2.0-alpha | Previous Render build (e682784) | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
 | 0.2.1-alpha | Previous Render build (PR #3) | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Live provider verification pending. |
-| 0.2.2-alpha | Live per release comment (`56b6a05`, PR #11) | POST keyword search, video recovery, pinned Gunicorn. Owner login, provider checks and rollback unverified. |
-| 0.2.3-alpha | Candidate, not merged | Per-browser drive connections (A08). No new scope, setting or migration. |
+| 0.2.2-alpha | Previous Render build (`56b6a05`, PR #11) | POST keyword search, video recovery, pinned Gunicorn. Owner login, provider checks and rollback unverified. |
+| 0.2.3-alpha | Live on the new Render service (`1cd2c38`, PRs #12 and #13), checked in Render 2026-12-30 | Per-browser drive connections (A08), OneDrive preview hosts and nearby size range (A03d). The deploy was started separately about 15 minutes after the merges; no automatic deploy was seen. |
+| 0.2.4-alpha | Candidate, not merged | OneDrive sign-in from Chromium browsers (A03e): `form-action` allows `login.live.com`. No new scope, setting or migration. |
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
