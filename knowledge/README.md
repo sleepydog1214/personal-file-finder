@@ -12,9 +12,11 @@ Read these in order before each task:
 4. [Tests](tests.md) — reproduction, coverage and live checks.
 5. [Releases](releases.md) — what is actually running and how to roll back.
 
-**Hosting:** PR #11 (`56b6a05`) is recorded as live since 2026-12-28. Real
-provider behavior still needs owner consent. [Per-browser
-connections](tests.md#a08-per-browser-connections) are a candidate, not released.
+**Hosting:** PR #14 (`12598a2`) is live on the new Render service since
+2026-12-30, deployed by hand. Per-browser connections (PR #12) and A03d (PR #13)
+are live too. The owner connected OneDrive from Edge on Android after PR #14.
+Auto-deploy was relinked to GitHub on 2026-12-30; the next merge is its test.
+See the [release ledger](releases.md).
 
 **Search track:** [S0 retrieval and S1 inventory evidence](tests.md#s1-offline-inventory)
 and the [offline runner](../benchmarks/search/INVENTORY.md). [B07 local search preview](../benchmarks/search/README.md#b07-local-preview)
