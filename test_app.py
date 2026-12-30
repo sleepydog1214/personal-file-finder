@@ -53,6 +53,17 @@ class FinderTests(unittest.TestCase):
             self.assertEqual(finder.TOKENS[self.browser]["dropbox"]["value"], "fake")
             self.assertEqual(self.client.get("/callback/dropbox?state=bad&code=x").status_code, 400)
 
+    def test_connect_redirects_stay_inside_form_action(self):
+        # Chromium checks form-action on each redirect after the Connect form.
+        # Microsoft sends personal accounts on to login.live.com (seen 2026-12-30).
+        policy = self.client.get("/").headers["Content-Security-Policy"]
+        allowed = next(part.split()[1:] for part in policy.split(";") if part.split()[0] == "form-action")
+        for host in ("https://www.dropbox.com", "https://login.microsoftonline.com", "https://login.live.com"):
+            self.assertIn(host, allowed)
+        with patch.dict(finder.CLIENTS, {"onedrive": "test-client"}):
+            response = self.client.post("/connect/onedrive", data={"csrf": self.csrf()})
+        self.assertTrue(response.location.startswith(finder.AUTH_URLS["onedrive"] + "?"))
+
     def test_dropbox_pagination_and_file_only(self):
         self.grants["dropbox"] = {"value": "fake", "expires": time.time() + 60}
         pages = [

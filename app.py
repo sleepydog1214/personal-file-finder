@@ -217,8 +217,10 @@ def search_onedrive(query):
 
 @app.after_request
 def secure_headers(response):
+    # Chromium applies form-action to every redirect after Connect. Personal
+    # Microsoft accounts are sent on from login.microsoftonline.com to login.live.com.
     response.headers["Cache-Control"] = "no-store"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://www.dropbox.com https://login.microsoftonline.com"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://www.dropbox.com https://login.microsoftonline.com https://login.live.com"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 

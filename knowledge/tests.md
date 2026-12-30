@@ -71,6 +71,24 @@ lists 60 and 90 GB but not 0.01, 37 or 200 GB. 51 Python tests passed. The older
 ranking control now counts 18 candidates, not 30; its top ten is unchanged.
 Not run: a live preview or download from either provider.
 
+**Live, 2026-12-30:** Render shows `1cd2c38` (PRs #12 and #13) live since
+2026-12-28 22:50 UTC. Request logs show previews returning 200 after that deploy.
+
+## A03e OneDrive sign-in on Chromium
+
+2026-12-30 Central, on `1cd2c38`. The owner could connect OneDrive from Safari on
+a Mac (Dec 28 and 29) but not from Edge on Android. Request logs (path and status
+only) show POST /connect/onedrive answering 302 and no OneDrive callback after it.
+An anonymous request to the `/consumers` authorize endpoint with a dummy client
+answered 302 to `login.live.com`. The page's `form-action` allowed only
+`login.microsoftonline.com`. Chromium checks `form-action` on each redirect after
+a form submit, so it stops at that second hop. Safari did not, which matches.
+
+Fix: add `https://login.live.com` to `form-action`. The new test failed first,
+then passed: the policy lists all three sign-in hosts and Connect still sends
+OneDrive to its authorize URL. 58 Python tests passed. Not run: a live OneDrive
+sign-in from Edge or Chrome after deployment.
+
 ## A07 candidate checks
 
 Run in a clean virtual environment after installing requirements. In addition to

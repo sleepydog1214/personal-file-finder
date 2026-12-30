@@ -42,7 +42,9 @@ tip, not the original dirty deployment checkout. Preserve unrelated local edits.
   on authorized hosting. An open or green PR does not close these checks.
 - [x] A08 [Per-browser connections](tests.md#a08-per-browser-connections):
   Copilot's PR #1 finding. Tested offline; not merged or deployed.
-- [ ] A08b **Next:** PR #12 is open and passed CI. Release in a monitored window.
+- [ ] A03e [OneDrive sign-in on Chromium](tests.md#a03e-onedrive-sign-in-on-chromium):
+  fixed offline. **Next:** merge, deploy, then connect OneDrive from Edge on the phone.
+- [ ] A08b PR #12 is live (`1cd2c38`). **Next:**
   Ask the owner to connect in two browsers and confirm they are independent.
 - [x] B09a [Catalog SQL pilot](../catalog/README.md): synthetic lexical retrieval,
   source scoping, rollback, stale coverage and isolated deletion on PGlite.
