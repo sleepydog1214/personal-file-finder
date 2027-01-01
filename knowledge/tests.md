@@ -86,8 +86,11 @@ a form submit, so it stops at that second hop. Safari did not, which matches.
 
 Fix: add `https://login.live.com` to `form-action`. The new test failed first,
 then passed: the policy lists all three sign-in hosts and Connect still sends
-OneDrive to its authorize URL. 58 Python tests passed. Not run: a live OneDrive
-sign-in from Edge or Chrome after deployment.
+OneDrive to its authorize URL. 58 Python tests passed.
+
+**Live, 2026-12-30:** `12598a2` deployed by hand at 16:38 UTC. At 16:39 UTC the
+request log shows the OneDrive callback returning from Edge on Android, and the
+owner confirmed OneDrive showed as connected. No application errors were logged.
 
 ## A07 candidate checks
 

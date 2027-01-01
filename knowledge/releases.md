@@ -6,8 +6,12 @@
 | 0.2.0-alpha | Previous Render build (e682784) | Agent handoff, video size discovery, progress, format preference, OneDrive subtree cleanup, 22 passing offline Python tests and synthetic JS checks. No migration, additional scopes or new services. |
 | 0.2.1-alpha | Previous Render build (PR #3) | Image thumbnails and direct downloads on both result lists. Optional read-only Dropbox file permission; no OneDrive scope change. Live provider verification pending. |
 | 0.2.2-alpha | Previous Render build (`56b6a05`, PR #11) | POST keyword search, video recovery, pinned Gunicorn. Owner login, provider checks and rollback unverified. |
-| 0.2.3-alpha | Live on the new Render service (`1cd2c38`, PRs #12 and #13), checked in Render 2026-12-30 | Per-browser drive connections (A08), OneDrive preview hosts and nearby size range (A03d). The deploy was started separately about 15 minutes after the merges; no automatic deploy was seen. |
-| 0.2.4-alpha | Candidate, not merged | OneDrive sign-in from Chromium browsers (A03e): `form-action` allows `login.live.com`. No new scope, setting or migration. |
+| 0.2.3-alpha | Previous Render build (`1cd2c38`, PRs #12 and #13) | Per-browser drive connections (A08), OneDrive preview hosts and nearby size range (A03d). The deploy was started separately about 15 minutes after the merges; no automatic deploy was seen. |
+| 0.2.4-alpha | Live (`12598a2`, PR #14), deployed by hand 2026-12-30 16:38 UTC | OneDrive sign-in from Chromium browsers (A03e): `form-action` allows `login.live.com`. Owner connected OneDrive from Edge on Android. No new scope, setting or migration. Roll back to `1cd2c38`. |
+
+**Auto-deploy, 2026-12-30:** merges of PRs #12, #13 and #14 started no deploy. Render's docs say
+auto-deploys need a connected Git provider. The owner linked GitHub in Render the same day.
+This notes-only change is the first merge after that; record whether it deployed by itself.
 | 0.3.0-beta | Planned | Both providers verified, larger drives measured, failure recovery and more metadata clues. |
 | 1.0.0 | Planned | Production checks, owner sign-off and tested rollback. |
 
